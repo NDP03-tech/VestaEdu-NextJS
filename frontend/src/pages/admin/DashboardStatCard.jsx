@@ -1,28 +1,22 @@
-// src/components/admin/DashboardStatCard.jsx
-import React from 'react';
-import { Card } from 'antd';
+// src/pages/admin/DashboardStatCard.jsx
+import React from "react";
 
-const DashboardStatCard = ({ title, value, icon, background }) => {
-  return (
-    <Card
-      variant="filled"
-      styles={{
-        body: {
-          padding: 20,
-          background: background,
-          color: 'white',
-        },
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-        <div style={{ fontSize: '28px' }}>{icon}</div>
-        <div>
-          <div style={{ fontSize: '14px', color: '#f0f0f0' }}>{title}</div>
-          <div style={{ fontSize: '24px', fontWeight: 600 }}>{value}</div>
-        </div>
+/**
+ * tone: "brand" | "success" | "warning" | "danger" | "info"
+ * Giao diện lấy từ token (.va-card, .va-chip-icon, .va-stat) nên tự đổi theo light/dark.
+ */
+const DashboardStatCard = ({ title, value, icon, tone = "brand" }) => (
+  <div className="va-card">
+    <div className="va-stat">
+      <div className="va-chip-icon" data-tone={tone} aria-hidden="true">
+        {icon}
       </div>
-    </Card>
-  );
-};
+      <div>
+        <div className="va-stat__label">{title}</div>
+        <div className="va-stat__value">{value}</div>
+      </div>
+    </div>
+  </div>
+);
 
 export default DashboardStatCard;
