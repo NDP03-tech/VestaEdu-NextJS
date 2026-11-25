@@ -115,7 +115,7 @@ const GradesPage = () => {
       width: 60,
       align: "center",
       render: (_, __, index) => (
-        <Avatar size={32} style={{ backgroundColor: "#1890ff", fontSize: 14 }}>
+        <Avatar size={32} style={{ backgroundColor: "var(--va-brand)", fontSize: 14 }}>
           {index + 1}
         </Avatar>
       ),
@@ -132,7 +132,7 @@ const GradesPage = () => {
               navigate(`/admin/results/user/${userId}/quiz/${record.quizId}`)
             } // ✅ FIX: Truyền cả userId và quizId
             style={{
-              color: "#1890ff",
+              color: "var(--va-brand-text)",
               cursor: "pointer",
               fontSize: 15,
               fontWeight: 500,
@@ -172,7 +172,7 @@ const GradesPage = () => {
               style={{
                 fontSize: 20,
                 color:
-                  score >= 80 ? "#52c41a" : score >= 50 ? "#faad14" : "#ff4d4f",
+                  score >= 80 ? "var(--va-success-text)" : score >= 50 ? "var(--va-warning-text)" : "var(--va-danger-text)",
               }}
             >
               {score}%
@@ -199,7 +199,7 @@ const GradesPage = () => {
       align: "center",
       render: (attempts) => (
         <Space>
-          <FileTextOutlined style={{ color: "#1890ff" }} />
+          <FileTextOutlined style={{ color: "var(--va-brand-text)" }} />
           <Text strong>{attempts}</Text>
         </Space>
       ),
@@ -212,7 +212,7 @@ const GradesPage = () => {
       align: "center",
       render: (date) => (
         <Space>
-          <ClockCircleOutlined style={{ color: "#faad14" }} />
+          <ClockCircleOutlined style={{ color: "var(--va-warning-text)" }} />
           <Text>{date}</Text>
         </Space>
       ),
@@ -238,9 +238,7 @@ const GradesPage = () => {
   ];
 
   return (
-    <div
-      style={{ padding: 24, backgroundColor: "#f5f5f5", minHeight: "100vh" }}
-    >
+    <div className="va-page">
       {/* Header */}
       <Card style={{ marginBottom: 24 }}>
         <Row justify="space-between" align="middle">
@@ -271,7 +269,7 @@ const GradesPage = () => {
               title="Total Quizzes"
               value={totalQuizzes}
               prefix={<FileTextOutlined />}
-              valueStyle={{ color: "#1890ff", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-brand-text)", fontSize: 28 }}
             />
           </Card>
         </Col>
@@ -282,7 +280,7 @@ const GradesPage = () => {
               value={passedQuizzes}
               suffix={`/ ${totalQuizzes}`}
               prefix={<TrophyOutlined />}
-              valueStyle={{ color: "#52c41a", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-success-text)", fontSize: 28 }}
             />
           </Card>
         </Col>
@@ -296,10 +294,10 @@ const GradesPage = () => {
               valueStyle={{
                 color:
                   averageScore >= 80
-                    ? "#52c41a"
+                    ? "var(--va-success-text)"
                     : averageScore >= 50
-                      ? "#faad14"
-                      : "#ff4d4f",
+                      ? "var(--va-warning-text)"
+                      : "var(--va-danger-text)",
                 fontSize: 28,
               }}
             />
@@ -311,7 +309,7 @@ const GradesPage = () => {
       <Card
         title={
           <Space>
-            <FileTextOutlined style={{ fontSize: 18, color: "#1890ff" }} />
+            <FileTextOutlined style={{ fontSize: 18, color: "var(--va-brand-text)" }} />
             <Text strong style={{ fontSize: 16 }}>
               Quiz Results Summary
             </Text>
@@ -357,10 +355,10 @@ const GradesPage = () => {
       {/* Performance Summary */}
       {quizSummaries.length > 0 && (
         <Card
-          style={{ marginTop: 24, background: "#f6ffed" }}
+          style={{ marginTop: 24, background: "var(--va-success-soft)" }}
           title={
             <Space>
-              <TrophyOutlined style={{ color: "#52c41a", fontSize: 18 }} />
+              <TrophyOutlined style={{ color: "var(--va-success-text)", fontSize: 18 }} />
               <Text strong>Performance Summary</Text>
             </Space>
           }
@@ -395,10 +393,10 @@ const GradesPage = () => {
 
       <style jsx>{`
         .row-passed {
-          background-color: #f6ffed !important;
+          background-color: var(--va-success-soft) !important;
         }
         .row-failed {
-          background-color: #fff2e8 !important;
+          background-color: var(--va-warning-soft) !important;
         }
       `}</style>
     </div>

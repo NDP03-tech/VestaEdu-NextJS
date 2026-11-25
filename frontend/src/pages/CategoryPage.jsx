@@ -141,7 +141,7 @@ const CategoryPage = () => {
               title="Total Categories"
               value={stats.totalCategories}
               prefix={<FolderOutlined />}
-              valueStyle={{ color: "#1890ff", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-brand-text)", fontSize: 28 }}
             />
           </Card>
         </Col>
@@ -151,7 +151,7 @@ const CategoryPage = () => {
               title="Showing Results"
               value={stats.filteredCategories}
               prefix={<SearchOutlined />}
-              valueStyle={{ color: "#52c41a", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-success-text)", fontSize: 28 }}
             />
           </Card>
         </Col>
@@ -161,7 +161,7 @@ const CategoryPage = () => {
               title="Quizzes in Selected"
               value={stats.totalQuizzes}
               prefix={<FileTextOutlined />}
-              valueStyle={{ color: "#faad14", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-warning-text)", fontSize: 28 }}
             />
           </Card>
         </Col>
@@ -212,7 +212,7 @@ const CategoryPage = () => {
       <Card
         title={
           <Space>
-            <FolderOutlined style={{ fontSize: 18, color: "#1890ff" }} />
+            <FolderOutlined style={{ fontSize: 18, color: "var(--va-brand-text)" }} />
             <Text strong style={{ fontSize: 16 }}>
               All Categories
             </Text>
@@ -251,10 +251,10 @@ const CategoryPage = () => {
                   <Card
                     hoverable
                     style={{
-                      background: isSelected ? "#e6f7ff" : "#fff",
+                      background: isSelected ? "var(--va-brand-soft)" : "var(--va-bg-surface)",
                       border: isSelected
-                        ? "2px solid #1890ff"
-                        : "1px solid #f0f0f0",
+                        ? "2px solid var(--va-brand)"
+                        : "1px solid var(--va-border)",
                       borderRadius: 8,
                     }}
                     bodyStyle={{ padding: 12 }}
@@ -271,7 +271,7 @@ const CategoryPage = () => {
                         }}
                       >
                         <BookOutlined
-                          style={{ fontSize: 24, color: "#1890ff" }}
+                          style={{ fontSize: 24, color: "var(--va-brand-text)" }}
                         />
                         {isSelected && <Tag color="blue">Selected</Tag>}
                       </Space>
@@ -315,7 +315,7 @@ const CategoryPage = () => {
         <Card
           title={
             <Space>
-              <FileTextOutlined style={{ fontSize: 18, color: "#52c41a" }} />
+              <FileTextOutlined style={{ fontSize: 18, color: "var(--va-success-text)" }} />
               <Text strong style={{ fontSize: 16 }}>
                 Quizzes in: <Tag color="blue">{selectedCategory}</Tag>
               </Text>
@@ -353,7 +353,7 @@ const CategoryPage = () => {
                     <Badge
                       count={index + 1}
                       style={{
-                        backgroundColor: "#1890ff",
+                        backgroundColor: "var(--va-brand)",
                         fontSize: 14,
                         fontWeight: "bold",
                         minWidth: 32,

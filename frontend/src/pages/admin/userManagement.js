@@ -233,7 +233,7 @@ const UserManager = () => {
       width: 60,
       align: "center",
       render: (_, __, index) => (
-        <Badge count={index + 1} style={{ backgroundColor: "#1890ff" }} />
+        <Badge count={index + 1} style={{ backgroundColor: "var(--va-brand)" }} />
       ),
     },
     {
@@ -244,7 +244,7 @@ const UserManager = () => {
           <Avatar
             size={40}
             style={{
-              backgroundColor: record.role === "admin" ? "#ff4d4f" : "#1890ff",
+              backgroundColor: record.role === "admin" ? "var(--va-danger)" : "var(--va-brand)",
               fontSize: 16,
               fontWeight: "bold",
             }}
@@ -289,7 +289,7 @@ const UserManager = () => {
         <Space direction="vertical" size={2}>
           {record.studentPhone && (
             <Text style={{ fontSize: 13 }}>
-              <PhoneOutlined style={{ color: "#52c41a", marginRight: 4 }} />
+              <PhoneOutlined style={{ color: "var(--va-success-text)", marginRight: 4 }} />
               {highlightText(record.studentPhone, search)}
             </Text>
           )}
@@ -328,7 +328,7 @@ const UserManager = () => {
           <Text ellipsis style={{ fontSize: 13 }}>
             {text ? (
               <>
-                <HomeOutlined style={{ marginRight: 4, color: "#faad14" }} />
+                <HomeOutlined style={{ marginRight: 4, color: "var(--va-warning-text)" }} />
                 {highlightText(text, search)}
               </>
             ) : (
@@ -376,7 +376,7 @@ const UserManager = () => {
   ];
 
   return (
-    <div style={{ padding: 24, background: "#f5f5f5", minHeight: "100vh" }}>
+    <div className="va-page">
       {/* Header */}
       <Card style={{ marginBottom: 24 }}>
         <Row justify="space-between" align="middle">
@@ -418,7 +418,7 @@ const UserManager = () => {
               title="Total Users"
               value={users.length}
               prefix={<TeamOutlined />}
-              valueStyle={{ color: "#1890ff", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-brand-text)", fontSize: 28 }}
             />
           </Card>
         </Col>
@@ -428,7 +428,7 @@ const UserManager = () => {
               title="Administrators"
               value={adminCount}
               prefix={<SafetyOutlined />}
-              valueStyle={{ color: "#ff4d4f", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-danger-text)", fontSize: 28 }}
             />
           </Card>
         </Col>
@@ -438,7 +438,7 @@ const UserManager = () => {
               title="Regular Users"
               value={userCount}
               prefix={<UserOutlined />}
-              valueStyle={{ color: "#52c41a", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-success-text)", fontSize: 28 }}
             />
           </Card>
         </Col>

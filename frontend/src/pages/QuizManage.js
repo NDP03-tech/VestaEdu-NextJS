@@ -299,7 +299,7 @@ const QuizManage = () => {
               title="Total Quizzes"
               value={stats.total}
               prefix={<AppstoreOutlined />}
-              valueStyle={{ color: "#1890ff", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-brand-text)", fontSize: 28 }}
             />
           </Card>
         </Col>
@@ -309,7 +309,7 @@ const QuizManage = () => {
               title="Filtered Results"
               value={stats.byCategory}
               prefix={<FilterOutlined />}
-              valueStyle={{ color: "#52c41a", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-success-text)", fontSize: 28 }}
             />
           </Card>
         </Col>
@@ -319,7 +319,7 @@ const QuizManage = () => {
               title="Selected"
               value={stats.selected}
               prefix="✓"
-              valueStyle={{ color: "#faad14", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-warning-text)", fontSize: 28 }}
             />
           </Card>
         </Col>

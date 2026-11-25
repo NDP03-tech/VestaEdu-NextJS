@@ -112,7 +112,7 @@ const Classes = () => {
               title="Total Classes"
               value={stats.total}
               prefix={<FolderOutlined />}
-              valueStyle={{ color: "#1890ff", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-brand-text)", fontSize: 28 }}
             />
           </Card>
         </Col>
@@ -122,7 +122,7 @@ const Classes = () => {
               title="Showing Results"
               value={stats.filtered}
               prefix={<SearchOutlined />}
-              valueStyle={{ color: "#52c41a", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-success-text)", fontSize: 28 }}
             />
           </Card>
         </Col>
@@ -199,7 +199,7 @@ const Classes = () => {
                 hoverable
                 style={{
                   borderRadius: 8,
-                  border: "1px solid #f0f0f0",
+                  border: "1px solid var(--va-border)",
                 }}
                 bodyStyle={{ padding: "16px 20px" }}
               >
@@ -213,7 +213,7 @@ const Classes = () => {
                       <Avatar
                         size={48}
                         style={{
-                          backgroundColor: "#1890ff",
+                          backgroundColor: "var(--va-brand)",
                           fontSize: 20,
                         }}
                         icon={<TeamOutlined />}

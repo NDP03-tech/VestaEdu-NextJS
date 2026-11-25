@@ -136,7 +136,26 @@ export function buildAntdTheme(mode) {
  * khi ở trang đó theme bị ép về light để không bị chữ tối trên nền tối.
  * Cách bật thêm một trang: sửa màu hard-code sang token, rồi thêm path vào mảng.
  */
-export const DARK_READY_PATHS = ["/admin", "/admin/dashboard"];
+export const DARK_READY_PATHS = [
+  "/admin",
+  "/admin/dashboard",
+  "/admin/adminUser",
+  "/admin/adminBlog",
+  "/admin/adminCourse",
+  "/admin/adminEvent",
+  "/admin/instructors",
+  "/admin/quiz-manage",
+  "/admin/classes",
+  "/admin/categories",
+];
 
-export const isDarkReady = (pathname) =>
-  DARK_READY_PATHS.includes(pathname.replace(/\/+$/, "") || "/");
+// Trang con (vd. /admin/class/12, /admin/grades/5) theo cùng quy tắc với trang cha.
+const DARK_READY_PREFIXES = ["/admin/class/", "/admin/grades/"];
+
+export const isDarkReady = (pathname) => {
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  return (
+    DARK_READY_PATHS.includes(clean) ||
+    DARK_READY_PREFIXES.some((prefix) => clean.startsWith(prefix))
+  );
+};

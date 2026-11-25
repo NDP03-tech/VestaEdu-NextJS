@@ -54,6 +54,9 @@
   --va-danger:  var(--va-red-600);   --va-danger-soft:  var(--va-red-50);   --va-danger-text:  var(--va-red-700);
   --va-info:    var(--va-sky-600);   --va-info-soft:    var(--va-sky-50);   --va-info-text:    var(--va-sky-700);
 
+  /* Màu nhấn trang trí cho icon (không dùng cho chữ thân bài) */
+  --va-orange: #EA580C; --va-purple: #7C3AED; --va-cyan: #0891B2; --va-pink: #DB2777;
+
   --va-focus-ring: 0 0 0 3px rgba(79, 70, 229, .35);
 
   /* Sider luôn tối ở cả hai theme để tạo điểm neo thương hiệu */
@@ -115,6 +118,8 @@
   --va-warning: #F59E0B; --va-warning-soft: rgba(245, 158, 11, .14); --va-warning-text: var(--va-amber-300);
   --va-danger:  #EF4444; --va-danger-soft:  rgba(239, 68, 68, .14);  --va-danger-text:  var(--va-red-300);
   --va-info:    #38BDF8; --va-info-soft:    rgba(56, 189, 248, .14); --va-info-text:    var(--va-sky-300);
+
+  --va-orange: #FB923C; --va-purple: #A78BFA; --va-cyan: #22D3EE; --va-pink: #F472B6;
 
   --va-focus-ring: 0 0 0 3px rgba(165, 180, 252, .45);
 

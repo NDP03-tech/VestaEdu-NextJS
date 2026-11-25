@@ -212,7 +212,7 @@ const AdminBlog = () => {
       width: 60,
       align: "center",
       render: (_, __, index) => (
-        <Badge count={index + 1} style={{ backgroundColor: "#1890ff" }} />
+        <Badge count={index + 1} style={{ backgroundColor: "var(--va-brand)" }} />
       ),
     },
     {
@@ -226,7 +226,7 @@ const AdminBlog = () => {
             {text}
           </Text>
           <Space>
-            <UserOutlined style={{ color: "#1890ff", fontSize: 12 }} />
+            <UserOutlined style={{ color: "var(--va-brand-text)", fontSize: 12 }} />
             <Text type="secondary" style={{ fontSize: 13 }}>
               {record.author || "Unknown"}
             </Text>
@@ -339,7 +339,7 @@ const AdminBlog = () => {
   ];
 
   return (
-    <div style={{ padding: 24, background: "#f5f5f5", minHeight: "100vh" }}>
+    <div className="va-page">
       {/* Header */}
       <Card style={{ marginBottom: 24 }}>
         <Row justify="space-between" align="middle">
@@ -386,7 +386,7 @@ const AdminBlog = () => {
               title="Total Blogs"
               value={blogs.length}
               prefix={<ReadOutlined />}
-              valueStyle={{ color: "#1890ff", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-brand-text)", fontSize: 28 }}
             />
           </Card>
         </Col>
@@ -396,7 +396,7 @@ const AdminBlog = () => {
               title="Search Results"
               value={filteredBlogs.length}
               prefix={<SearchOutlined />}
-              valueStyle={{ color: "#52c41a", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-success-text)", fontSize: 28 }}
             />
           </Card>
         </Col>

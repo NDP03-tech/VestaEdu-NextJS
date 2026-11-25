@@ -91,7 +91,7 @@ const RegistrationTableTabs = () => {
       </div>
     ),
     filterIcon: (filtered) => (
-      <SearchOutlined style={{ color: filtered ? "#1890ff" : undefined }} />
+      <SearchOutlined style={{ color: filtered ? "var(--va-brand-text)" : undefined }} />
     ),
     onFilter: (value, record) =>
       record[dataIndex]?.toString().toLowerCase().includes(value.toLowerCase()),
@@ -197,7 +197,7 @@ const RegistrationTableTabs = () => {
       style={{
         marginTop: 24,
         borderRadius: 10,
-        boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+        boxShadow: "var(--va-shadow-sm)",
         padding: 16,
       }}
     >
