@@ -1,7 +1,5 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import aboutImg from "../../assets/images/about/ab.png";
-import aboutBadge from "../../assets/images/logos/logo-footer.png";
 import "./About.css";
 import { HOME_MOCK_DATA } from "./homeMockData";
 
