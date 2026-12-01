@@ -83,10 +83,11 @@ const FEEDBACK_TOGGLES = [
 /* Small presentational helpers                                        */
 /* ------------------------------------------------------------------ */
 
-const Field = ({ label, children }) => (
-  <div className="flex flex-col gap-1.5">
-    <label className="text-sm font-medium text-[color:var(--va-text-muted)]">{label}</label>
+const Field = ({ label, children, hint }) => (
+  <div className="flex min-w-0 flex-col gap-2">
+    <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-[color:var(--va-text-subtle)]">{label}</label>
     {children}
+    {hint && <span className="text-xs leading-5 text-[color:var(--va-text-subtle)]">{hint}</span>}
   </div>
 );
 
@@ -262,62 +263,66 @@ const QuizInfo = ({ onQuizInfoChange, quizId, quizInfo = {} }) => {
   return (
     <div className="w-full space-y-5">
       {/* Header */}
-      <header>
-        <h2 className="text-2xl font-semibold tracking-tight text-[color:var(--va-text)]">
-          Quiz settings
-        </h2>
-        <p className="mt-1 text-sm text-[color:var(--va-text-subtle)]">
-          Configure your quiz settings and options.
-        </p>
+      <header className="flex flex-col gap-2 border-b border-[color:var(--va-border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-[var(--va-brand-soft)] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[color:var(--va-brand-text)]">
+            <FilterOutlined /> Quiz configuration
+          </div>
+          <h2 className="m-0 text-2xl font-bold tracking-tight text-[color:var(--va-text)] sm:text-[28px]">Quiz settings</h2>
+          <p className="mb-0 mt-1.5 text-sm leading-6 text-[color:var(--va-text-subtle)]">Configure your quiz settings and options.</p>
+        </div>
+        <span className="text-xs font-medium text-[color:var(--va-text-subtle)]">Basic information <span className="text-[color:var(--va-danger)]">*</span></span>
       </header>
 
       {/* Basic info */}
-      <section className="space-y-4 rounded-xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] p-5 shadow-sm">
-        <Field label="Quiz title">
-          <Input
-            size="large"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Enter your quiz title..."
-          />
-        </Field>
-        <Field label="Publication status">
-          <Select value={status} onChange={setStatus}>
-            {QUIZ_STATUS_OPTIONS.map((option) => (
-              <Option key={option.value} value={option.value}>
-                {option.label}
-              </Option>
-            ))}
-          </Select>
-        </Field>
+      <section className="rounded-2xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] p-5 shadow-sm sm:p-6">
+        <div className="mb-5 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--va-brand-soft)] text-[color:var(--va-brand-text)]"><FilterOutlined /></div>
+          <div>
+            <h3 className="m-0 text-base font-bold text-[color:var(--va-text)]">Basic information</h3>
+            <p className="m-0 mt-0.5 text-xs text-[color:var(--va-text-subtle)]">Set a clear title, publishing state and category.</p>
+          </div>
+        </div>
 
-        <Field label="Category">
-          <Space.Compact style={{ width: "100%" }}>
-            <Select
-              size="large"
-              className="flex-1"
-              value={category}
-              onChange={setCategory}
-              placeholder="Select a category"
-            >
-              <Option value="">Select a category</Option>
-              {categories.map((cat, index) => (
-                <Option key={index} value={cat}>
-                  {cat}
-                </Option>
-              ))}
-            </Select>
-            <Button
-              type="primary"
-              size="large"
-              icon={<PlusOutlined />}
-              onClick={() => setShowCategoryModal(true)}
-              title="Add new category"
-            >
-              Add
-            </Button>
-          </Space.Compact>
-        </Field>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-4">
+          <div className="lg:col-span-6">
+            <Field label="Quiz title" hint="Use a short, descriptive name learners can recognize.">
+              <Input size="large" value={title} onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. English Grammar – Unit 1"
+                className="!h-12 !rounded-xl !border-[color:var(--va-border-strong)] !bg-[var(--va-bg-app)] !px-4 !text-sm hover:!border-[color:var(--va-brand)] focus:!border-[color:var(--va-brand)]" />
+            </Field>
+          </div>
+
+          <div className="lg:col-span-3">
+            <Field label="Publication status" hint="Control who can access this quiz.">
+              <Select size="large" value={status} onChange={setStatus} className="w-full quiz-builder-select">
+                {QUIZ_STATUS_OPTIONS.map((option) => (
+                  <Option key={option.value} value={option.value}>
+                    <span className="inline-flex items-center gap-2">
+                      <span className={option.value === "published" ? "h-2 w-2 rounded-full bg-emerald-500" : option.value === "draft" ? "h-2 w-2 rounded-full bg-amber-500" : "h-2 w-2 rounded-full bg-slate-400"} />
+                      {option.label}
+                    </span>
+                  </Option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+
+          <div className="lg:col-span-3">
+            <Field label="Category" hint="Organize quizzes by subject or course.">
+              <div className="flex min-w-0 gap-2">
+                <Select size="large" className="min-w-0 flex-1 quiz-builder-select" value={category}
+                  onChange={setCategory} placeholder="Choose category">
+                  <Option value="">Uncategorized</Option>
+                  {categories.map((cat, index) => <Option key={index} value={cat}>{cat}</Option>)}
+                </Select>
+                <Button size="large" icon={<PlusOutlined />} onClick={() => setShowCategoryModal(true)}
+                  title="Add new category" aria-label="Add new category"
+                  className="!h-10 !w-10 !shrink-0 !rounded-xl !border-[color:var(--va-border-strong)] !bg-[var(--va-bg-app)] !text-[color:var(--va-brand-text)] hover:!border-[color:var(--va-brand)] hover:!bg-[var(--va-brand-soft)]" />
+              </div>
+            </Field>
+          </div>
+        </div>
       </section>
 
       {/* Advanced settings */}
