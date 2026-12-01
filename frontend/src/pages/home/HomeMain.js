@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import Blog from "./BlogSection";
+import HomeStaticShowcase from "./HomeStaticShowcase";
 import About from "./AboutSection";
 import Service from "./ServiceSection";
 import HomeSlider from "./SliderSection";
@@ -8,6 +9,7 @@ import Event from "./EventSection";
 import Counter from "./CounterSection";
 import ScrollToTop from "../../components/ScrollTop";
 import Header from "../../components/Header";
+import Footer from "../../components/Footer";
 import Footer from "../../components/Footer";
 import HomeStaticPreview from "./HomeStaticPreview";
 import useSmoothScroll from "./useSmoothScroll";
@@ -56,6 +58,7 @@ const HomeMain = () => {
           <Reveal><Counter /></Reveal>
           <Reveal><Event /></Reveal>
           <Reveal><Blog /></Reveal>
+          <HomeStaticShowcase />
           <ScrollToTop scrollClassName="home react__up___scroll" />
         </div>
       </div>
