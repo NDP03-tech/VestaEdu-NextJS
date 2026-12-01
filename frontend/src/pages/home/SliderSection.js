@@ -5,9 +5,6 @@ import Slider from "react-slick";
 import "./HomeSlider_centering.css";
 import { HOME_MOCK_DATA } from "./homeMockData";
 
-import sliderImg1 from "../../assets/images/slider/anhcover.jpg";
-import sliderImg2 from "../../assets/images/slider/image.png";
-import sliderImg12 from "../../assets/images/slider/12.jpg";
 
 const HomeSlider = () => {
   const [isOpen, setIsOpen] = useState(false);
