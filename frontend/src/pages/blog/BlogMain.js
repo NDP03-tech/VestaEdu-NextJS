@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import ReactPaginate from 'react-paginate';
 import './BlogMain.css'; // Import CSS file
 import config from '../../config';
+import { unwrapApiList } from "../../utils/apiResponse";
 const BlogMain = () => {
     const itemsPerPage = 4; // Số bài viết mỗi trang
     const [currentPage, setCurrentPage] = useState(0);
@@ -18,7 +19,7 @@ const BlogMain = () => {
                     throw new Error('Đã xảy ra lỗi khi lấy dữ liệu');
                 }
                 const data = await response.json();
-                setPosts(data);
+                setPosts(unwrapApiList(data));
             } catch (err) {
                 setError(err.message);
             } finally {

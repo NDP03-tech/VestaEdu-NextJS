@@ -7,6 +7,7 @@ import Breadcrumb from "../../components/Breadcrumb/BlogBreadcrumbs";
 import ScrollToTop from "../../components/ScrollTop";
 import Logo from "../../assets/images/logos/logo2.png";
 import config from "../../config";
+import { unwrapApiData } from "../../utils/apiResponse";
 const BlogDetails = () => {
   const { id } = useParams(); // Lấy ID từ URL
   const [post, setPost] = useState(null);
@@ -30,7 +31,7 @@ const BlogDetails = () => {
           );
         }
         const data = await response.json();
-        setPost(data);
+        setPost(unwrapApiData(data));
       } catch (error) {
         console.error("Lỗi API:", error.message);
         setError(error.message);

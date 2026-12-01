@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import config from "../../config";
 import "./BlogDetailsMain.css"; // ← Giữ nguyên tên file CSS của bạn
+import { unwrapApiList } from "../../utils/apiResponse";
 
 const BlogMain = ({ postTitle, postImg, postContent, currentPostId }) => {
   const [relatedPosts, setRelatedPosts] = useState([]);
@@ -14,7 +15,7 @@ const BlogMain = ({ postTitle, postImg, postContent, currentPostId }) => {
         const response = await fetch(`${config.API_URL}/api/blog`);
         if (!response.ok) throw new Error("Không thể tải dữ liệu bài viết");
         const data = await response.json();
-        const filtered = data.filter((post) => post.id !== currentPostId);
+        const filtered = unwrapApiList(data).filter((post) => post.id !== currentPostId);
         setRelatedPosts(filtered.slice(0, 3));
       } catch (error) {
         console.error("Lỗi API:", error.message);
