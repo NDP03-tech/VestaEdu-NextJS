@@ -1,121 +1,114 @@
 import React, { useMemo } from "react";
-import quotes from "../data/quotesData";
 import { motion } from "framer-motion";
-
-const animations = [
-  { initial: { opacity: 0, y: -40 }, animate: { opacity: 1, y: 0 } },
-  {
-    initial: { opacity: 0, scale: 0.5, rotate: -10 },
-    animate: { opacity: 1, scale: 1, rotate: 0 },
-  },
-  { initial: { opacity: 0, x: 50 }, animate: { opacity: 1, x: 0 } },
-  { initial: { opacity: 0, rotateX: 90 }, animate: { opacity: 1, rotateX: 0 } },
-  {
-    initial: { opacity: 0, y: 30, scale: 0.9 },
-    animate: { opacity: 1, y: 0, scale: 1 },
-  },
-];
+import { Sparkles, UserRound } from "lucide-react";
+import quotes from "../data/quotesData";
 
 const QuoteOfTheDay = () => {
-  const todayIndex = useMemo(() => {
-    const date = new Date();
-    return date.getDate() % quotes.length;
+  const selectedQuote = useMemo(() => {
+    if (!quotes?.length) return null;
+    const start = new Date(new Date().getFullYear(), 0, 0);
+    const today = new Date();
+    const dayOfYear = Math.floor((today - start) / 86400000);
+    return quotes[dayOfYear % quotes.length];
   }, []);
 
-  const selectedQuote = quotes[todayIndex];
-
-  const randomAnimation = useMemo(() => {
-    const index = Math.floor(Math.random() * animations.length);
-    return animations[index];
-  }, []);
+  if (!selectedQuote) return null;
 
   return (
-    <motion.div
-      initial={randomAnimation.initial}
-      animate={randomAnimation.animate}
-      transition={{ duration: 1.2, ease: "easeOut" }}
-      className="mb-8 px-4"
+    <motion.section
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+      className="quote-shell relative mx-auto mb-9 w-full max-w-5xl px-0 sm:px-2"
+      aria-label="Quote of the day"
     >
-      <figure className="relative m-0 mx-auto max-w-4xl overflow-hidden rounded-2xl bg-slate-900 p-8 text-center shadow-xl sm:p-12">
-        {/* Dấu ngoặc trang trí */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute left-6 top-2 font-serif text-[80px] leading-none text-white/10 sm:left-8 sm:top-4 sm:text-[120px]"
-        >
-          “
-        </span>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 right-6 rotate-180 font-serif text-[80px] leading-none text-white/10 sm:right-8 sm:text-[120px]"
-        >
-          “
-        </span>
+      <style>{`
+        @keyframes quote-orbit {
+          0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+          50% { transform: translate3d(18px, -12px, 0) scale(1.08); }
+        }
+        @keyframes quote-shine {
+          0% { transform: translateX(-130%) skewX(-18deg); }
+          55%, 100% { transform: translateX(230%) skewX(-18deg); }
+        }
+        .quote-orb { animation: quote-orbit 9s ease-in-out infinite; }
+        .quote-shine { animation: quote-shine 7s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) {
+          .quote-orb, .quote-shine { animation: none; }
+        }
+      `}</style>
 
-        <div className="relative">
-          <motion.figcaption
-            initial={{ opacity: 0, y: -20 }}
+      <div className="relative isolate overflow-hidden rounded-[28px] border border-white/15 bg-[#101a33] px-6 py-10 text-center shadow-[0_24px_70px_rgba(25,42,82,0.22)] sm:px-12 sm:py-12 lg:px-20">
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_15%_10%,rgba(78,115,255,0.28),transparent_34%),radial-gradient(circle_at_88%_90%,rgba(143,91,255,0.22),transparent_35%)]" />
+        <div className="quote-orb pointer-events-none absolute -right-16 -top-24 -z-10 h-64 w-64 rounded-full bg-blue-400/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-28 -left-16 -z-10 h-64 w-64 rounded-full bg-violet-400/15 blur-3xl" />
+        <div className="quote-shine pointer-events-none absolute inset-y-0 left-0 z-0 w-1/3 bg-gradient-to-r from-transparent via-white/[0.07] to-transparent" />
+
+        <motion.div
+          initial={{ opacity: 0, scale: 0.7, rotate: -12 }}
+          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+          transition={{ delay: 0.2, duration: 0.65, type: "spring" }}
+          className="absolute left-5 top-2 select-none font-serif text-7xl leading-none text-white/[0.09] sm:left-9 sm:top-4 sm:text-9xl"
+          aria-hidden="true"
+        >
+          “
+        </motion.div>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.7, rotate: 12 }}
+          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+          transition={{ delay: 0.35, duration: 0.65, type: "spring" }}
+          className="absolute bottom-0 right-5 select-none rotate-180 font-serif text-7xl leading-none text-white/[0.09] sm:right-9 sm:text-9xl"
+          aria-hidden="true"
+        >
+          “
+        </motion.div>
+
+        <div className="relative z-10 mx-auto max-w-3xl">
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3, duration: 0.6 }}
-            className="mb-6 text-sm font-semibold uppercase tracking-[0.2em] text-blue-300"
+            transition={{ delay: 0.25 }}
+            className="mb-6 inline-flex items-center gap-2 rounded-full border border-blue-200/20 bg-blue-300/[0.08] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.24em] text-blue-200 sm:text-xs"
           >
-            Quote of the day
-          </motion.figcaption>
+            <Sparkles size={14} className="text-sky-300" />
+            A little inspiration for today
+          </motion.div>
 
           <motion.blockquote
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.5, duration: 0.8 }}
-            className="m-0 mb-6 px-2"
+            key={selectedQuote.text}
+            initial={{ opacity: 0, y: 14, filter: "blur(5px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            transition={{ delay: 0.35, duration: 0.75 }}
+            className="m-0"
           >
-            <p className="m-0 font-serif text-xl font-medium italic leading-relaxed text-white sm:text-3xl lg:text-4xl">
+            <p className="font-serif text-[clamp(1.35rem,3.2vw,2.65rem)] font-medium italic leading-[1.35] tracking-[-0.025em] text-white [text-wrap:balance]">
               “{selectedQuote.text}”
             </p>
           </motion.blockquote>
 
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.8, duration: 0.6 }}
+            transition={{ delay: 0.65, duration: 0.5 }}
+            className="mt-7 flex justify-center"
           >
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-5 py-2 text-base font-semibold text-white sm:text-lg">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
+            <span className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-white/[0.08] px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-black/10 backdrop-blur-md transition duration-300 hover:-translate-y-0.5 hover:border-blue-200/50 hover:bg-white/[0.13]">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-300/15 text-blue-200">
+                <UserRound size={14} />
+              </span>
               {selectedQuote.author}
             </span>
           </motion.div>
-        </div>
-      </figure>
 
-      {/* Chấm trang trí */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.2, duration: 1 }}
-        className="mt-6 flex justify-center gap-2"
-      >
-        {[...Array(5)].map((_, i) => (
           <motion.div
-            key={i}
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ delay: 1.4 + i * 0.1, duration: 0.3 }}
-            className="h-2 w-2 rounded-full bg-blue-500/60"
+            initial={{ opacity: 0, scaleX: 0.4 }}
+            animate={{ opacity: 1, scaleX: 1 }}
+            transition={{ delay: 0.85, duration: 0.6 }}
+            className="mx-auto mt-8 h-px w-24 origin-center bg-gradient-to-r from-transparent via-blue-200/60 to-transparent"
           />
-        ))}
-      </motion.div>
-    </motion.div>
+        </div>
+      </div>
+    </motion.section>
   );
 };
 
