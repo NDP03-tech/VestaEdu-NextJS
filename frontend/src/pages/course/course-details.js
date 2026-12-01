@@ -7,6 +7,7 @@ import CourseDetailsMain from "./CourseDetailsMain";
 import ScrollToTop from "../../components/ScrollTop";
 import Logo from "../../assets/images/logos/logo2.png";
 import config from "../../config";
+import { unwrapApiData } from "../../utils/apiResponse";
 const CourseDetails = () => {
   const { id } = useParams();
   const courseID = id ? id.trim() : ""; // ✅ Xử lý ID tránh lỗi khoảng trắng hoặc xuống dòng
@@ -37,7 +38,7 @@ const CourseDetails = () => {
           );
         }
         const data = await response.json();
-        setCourse(data);
+        setCourse(unwrapApiData(data));
       } catch (error) {
         // Chỉ kiểm tra courseID có tồn tại, không kiểm tra độ dài 24 ký tự nữa
         setError(error.message);

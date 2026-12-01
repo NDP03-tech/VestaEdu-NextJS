@@ -7,6 +7,7 @@ import listPlugin from "@fullcalendar/list";
 import RegisterForm from "../../components/ResigterForm/RegisterForm.js";
 import config from "../../config.js";
 import "./CourseDetailsMain.css";
+import { unwrapApiData } from "../../utils/apiResponse";
 
 const CourseDetailsMain = () => {
   const { id } = useParams();
@@ -28,7 +29,7 @@ const CourseDetailsMain = () => {
           throw new Error(errorData.message || "Failed to fetch course data.");
         }
         const data = await response.json();
-        setCourse(data);
+        setCourse(unwrapApiData(data));
       } catch (error) {
         setError(error.message);
       } finally {
