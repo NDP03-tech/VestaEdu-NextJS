@@ -41,12 +41,12 @@ const About = () => {
 
           {/* ── RIGHT: Content ─────────────────────── */}
           <div className="ab-text-col">
-            <span className="ab-eyebrow">Chào mừng đến với</span>
+            <span className="ab-eyebrow">{HOME_MOCK_DATA.about.eyebrow}</span>
 
             <h2 className="ab-title">
-              VESTA
+              {HOME_MOCK_DATA.about.title}
               <br />
-              <em>ACADEMY</em>
+              <em>{HOME_MOCK_DATA.about.subtitle}</em>
             </h2>
 
             <div className="ab-rule">
@@ -56,13 +56,11 @@ const About = () => {
             </div>
 
             <p className="ab-lead">
-              Giáo dục không chỉ là việc truyền đạt kiến thức, mà còn là hành
-              trình khám phá tri thức và chắp cánh ước mơ.
+              {HOME_MOCK_DATA.about.lead}
             </p>
 
             <p className="ab-body">
-              Tại đây, chúng tôi cam kết mang đến những bài học đầy cảm hứng,
-              giúp bạn mở rộng tầm nhìn và chuẩn bị cho tương lai thành công.
+              {HOME_MOCK_DATA.about.description}
             </p>
 
             {/* Stats row */}
@@ -105,7 +103,7 @@ const About = () => {
               <div className="ab-support">
                 <span className="ab-support-label">Hỗ trợ</span>
                 <Link
-                  to="mailto:info@vestaedu.online"
+                  to={`mailto:${HOME_MOCK_DATA.about.supportEmail}`}
                   className="ab-support-link"
                 >
                   <svg
@@ -121,7 +119,7 @@ const About = () => {
                     <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
                     <polyline points="22,6 12,13 2,6" />
                   </svg>
-                  info@vestaedu.online
+                  {HOME_MOCK_DATA.about.supportEmail}
                 </Link>
               </div>
             </div>
