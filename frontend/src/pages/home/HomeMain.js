@@ -9,7 +9,6 @@ import Counter from "./CounterSection";
 import ScrollToTop from "../../components/ScrollTop";
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
-import HomeStaticPreview from "./HomeStaticPreview";
 import useSmoothScroll from "./useSmoothScroll";
 import "./HomeMain.css";
 
@@ -51,7 +50,6 @@ const HomeMain = () => {
           <HomeSlider />
           <Reveal><About /></Reveal>
           <Reveal><Course /></Reveal>
-          <Reveal><HomeStaticPreview /></Reveal>
           <Reveal><Service /></Reveal>
           <Reveal><Counter /></Reveal>
           <Reveal><Event /></Reveal>
