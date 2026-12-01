@@ -10,18 +10,23 @@ const Blog = () => {
 
     useEffect(() => {
         const fetchPosts = async () => {
+            if (USE_HOME_MOCK_DATA) {
+                setPosts(HOME_MOCK_DATA.blogs);
+                setLoading(false);
+                return;
+            }
             try {
                 const res = await axios.get(`${config.API_URL}/api/blog/`); // Đảm bảo đúng endpoint
                 // Nếu res.data không phải mảng -> gán [] để tránh lỗi
                 if (Array.isArray(res.data)) {
-                    setPosts(res.data);
+                    setPosts(res.data.length ? res.data : HOME_MOCK_DATA.blogs);
                 } else {
                     console.warn("API không trả về mảng, dữ liệu nhận được:", res.data);
-                    setPosts([]); 
+                    setPosts(HOME_MOCK_DATA.blogs); 
                 }
             } catch (err) {
                 console.error('Lỗi khi lấy bài viết:', err);
-                setPosts([]); // Nếu lỗi vẫn trả về mảng rỗng
+                setPosts(HOME_MOCK_DATA.blogs);
             } finally {
                 setLoading(false);
             }
