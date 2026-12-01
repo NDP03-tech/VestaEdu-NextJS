@@ -2,7 +2,8 @@ import { useState } from "react";
 import ModalVideo from "react-modal-video";
 import { Link } from "react-router-dom";
 import Slider from "react-slick";
-import "./HomeSlider_centering.css"; // Import the centering styles
+import "./HomeSlider_centering.css";
+import { HOME_MOCK_DATA } from "./homeMockData";
 
 import sliderImg1 from "../../assets/images/slider/anhcover.jpg";
 import sliderImg2 from "../../assets/images/slider/image.png";
