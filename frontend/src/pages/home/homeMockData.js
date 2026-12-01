@@ -40,9 +40,9 @@ export const HOME_MOCK_DATA = {
     supportEmail: "info@vestaedu.online",
   },
   courses: [
-    { id: "demo-course-1", title: "Tiếng Anh giao tiếp", name: "Giao tiếp", lesson: 24, price: "1.500.000đ", dis: "2.000.000đ", author: "Vesta Academy", duration: "8 tuần", schedule: "Thứ 2 - 4 - 6", review: 4.8, image: courseSpeaking },
-    { id: "demo-course-2", title: "Luyện thi IELTS", name: "IELTS", lesson: 36, price: "3.500.000đ", dis: "4.200.000đ", author: "Vesta Academy", duration: "12 tuần", schedule: "Thứ 3 - 5 - 7", review: 4.9, image: courseExam },
-    { id: "demo-course-3", title: "Tiếng Anh học thuật", name: "Học thuật", lesson: 30, price: "2.800.000đ", dis: "3.500.000đ", author: "Vesta Academy", duration: "10 tuần", schedule: "Cuối tuần", review: 4.7, image: courseUniversity },
+    { id: "demo-course-1", title: "Tiếng Anh giao tiếp", name: "Giao tiếp", lesson: 24, price: "1.500.000đ", dis: "2.000.000đ", author: "Vesta Academy", duration: "8 tuần", schedule: "Thứ 2 - 4 - 6", review: 4.8, description: "Củng cố nền tảng và tự tin giao tiếp trong học tập, công việc.", image: courseSpeaking },
+    { id: "demo-course-2", title: "Luyện thi IELTS", name: "IELTS", lesson: 36, price: "3.500.000đ", dis: "4.200.000đ", author: "Vesta Academy", duration: "12 tuần", schedule: "Thứ 3 - 5 - 7", review: 4.9, description: "Lộ trình luyện bốn kỹ năng, thực hành và cải thiện band điểm.", image: courseExam },
+    { id: "demo-course-3", title: "Tiếng Anh học thuật", name: "Học thuật", lesson: 30, price: "2.800.000đ", dis: "3.500.000đ", author: "Vesta Academy", duration: "10 tuần", schedule: "Cuối tuần", review: 4.7, description: "Chuẩn bị tiếng Anh cho môi trường học tập và làm việc quốc tế.", image: courseUniversity },
   ],
   services: [
     { image: service1, title: "5+ chương trình học" },
@@ -61,10 +61,11 @@ export const HOME_MOCK_DATA = {
     { id: "demo-event-2", dayCount: "20", date: "Tháng 12, 2026", startTime: "14:00", endTime: "16:00", category: "Speaking", title: "English Speaking Day", location: "Online và tại trung tâm" },
     { id: "demo-event-3", dayCount: "05", date: "Tháng 1, 2027", startTime: "08:30", endTime: "10:30", category: "Open day", title: "Trải nghiệm lớp học thử miễn phí", location: "Vesta Academy" },
   ],
+  footer: { phone: "+84 83877 99 88", email: "info@vestaedu.online", year: "2026", copyright: "VESTA ACADEMY", followLabel: "Follow us" },
   blogs: [
-    { id: "demo-blog-1", title: "Xây dựng thói quen học tiếng Anh mỗi ngày", author: "Vesta Academy", publishedDate: "01/12/2026", category: "Study tips", image: blogStudy },
-    { id: "demo-blog-2", title: "Bí quyết cải thiện kỹ năng nghe", author: "Vesta Academy", publishedDate: "25/11/2026", category: "IELTS", image: blogListening },
-    { id: "demo-blog-3", title: "Tạo môi trường học tập chủ động", author: "Vesta Academy", publishedDate: "18/11/2026", category: "Learning", image: blogLearning },
+    { id: "demo-blog-1", title: "Xây dựng thói quen học tiếng Anh mỗi ngày", author: "Vesta Academy", publishedDate: "01/12/2026", category: "Study tips", description: "Những phương pháp nhỏ giúp bạn duy trì việc học tiếng Anh mỗi ngày.", image: blogStudy },
+    { id: "demo-blog-2", title: "Bí quyết cải thiện kỹ năng nghe", author: "Vesta Academy", publishedDate: "25/11/2026", category: "IELTS", description: "Luyện nghe chủ động với tài liệu phù hợp trình độ của bạn.", image: blogListening },
+    { id: "demo-blog-3", title: "Tạo môi trường học tập chủ động", author: "Vesta Academy", publishedDate: "18/11/2026", category: "Learning", description: "Tạo môi trường học tập tích cực để tiến bộ bền vững.", image: blogLearning },
   ],
 };
 
