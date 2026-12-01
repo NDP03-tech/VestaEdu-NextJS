@@ -5,6 +5,7 @@ import axios from 'axios';
 import SectionTitle from '../../components/SectionTitle';
 import SingleEvent from '../../components/Event/SingleEvent.js'
 import config from '../../config.js';
+import { HOME_MOCK_DATA, USE_HOME_MOCK_DATA } from './homeMockData';
 const Event = () => {
     const [events, setEvents] = useState([]);
 
