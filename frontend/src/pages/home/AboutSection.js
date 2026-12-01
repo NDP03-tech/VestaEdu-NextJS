@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import aboutImg from "../../assets/images/about/ab.png";
 import aboutBadge from "../../assets/images/logos/logo-footer.png";
 import "./About.css";
+import { HOME_MOCK_DATA } from "./homeMockData";
 
 const About = () => {
   return (
@@ -18,19 +19,19 @@ const About = () => {
 
               {/* Main photo */}
               <img
-                src={aboutImg}
+                src={HOME_MOCK_DATA.about.image}
                 alt="About Vesta Academy"
                 className="ab-main-img"
               />
 
               {/* Floating logo badge */}
               <div className="ab-badge">
-                <img src={aboutBadge} alt="Vesta Logo" />
+                <img src={HOME_MOCK_DATA.about.badge} alt="Vesta Logo" />
               </div>
 
               {/* Experience chip */}
               <div className="ab-chip">
-                <span className="ab-chip-num">14</span>
+                <span className="ab-chip-num">{HOME_MOCK_DATA.about.experience}</span>
                 <span className="ab-chip-text">
                   Năm
                   <br />
@@ -69,18 +70,18 @@ const About = () => {
             {/* Stats row */}
             <div className="ab-stats">
               <div className="ab-stat">
-                <span className="ab-stat-num">7.0</span>
-                <span className="ab-stat-label">IELTS mục tiêu</span>
+                <span className="ab-stat-num">{HOME_MOCK_DATA.about.stats[0].value}</span>
+                <span className="ab-stat-label">{HOME_MOCK_DATA.about.stats[0].label}</span>
               </div>
               <div className="ab-stat-sep" />
               <div className="ab-stat">
-                <span className="ab-stat-num">4</span>
-                <span className="ab-stat-label">Tháng / khoá</span>
+                <span className="ab-stat-num">{HOME_MOCK_DATA.about.stats[1].value}</span>
+                <span className="ab-stat-label">{HOME_MOCK_DATA.about.stats[1].label}</span>
               </div>
               <div className="ab-stat-sep" />
               <div className="ab-stat">
-                <span className="ab-stat-num">100%</span>
-                <span className="ab-stat-label">Cam kết đầu ra</span>
+                <span className="ab-stat-num">{HOME_MOCK_DATA.about.stats[2].value}</span>
+                <span className="ab-stat-label">{HOME_MOCK_DATA.about.stats[2].label}</span>
               </div>
             </div>
 
