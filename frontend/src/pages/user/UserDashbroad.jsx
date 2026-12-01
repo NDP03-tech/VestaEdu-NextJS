@@ -8,10 +8,10 @@ import QuoteOfTheDay from "../../components/QuoteOfTheDay";
 import config from "../../config";
 
 const STAT_CARDS = [
-  { key: "totalQuizzes", label: "Total Quizzes", icon: Award, suffix: "", gradient: "from-indigo-500 to-violet-600", glow: "shadow-indigo-500/15" },
-  { key: "thisWeek", label: "This Week", icon: TrendingUp, suffix: "", gradient: "from-fuchsia-500 to-rose-500", glow: "shadow-rose-500/15" },
-  { key: "streak", label: "Current Streak", icon: Zap, suffix: "days", gradient: "from-sky-500 to-cyan-400", glow: "shadow-cyan-500/15" },
-  { key: "bestDay", label: "Best Day", icon: CalendarDays, suffix: "quizzes", gradient: "from-emerald-500 to-teal-400", glow: "shadow-emerald-500/15" },
+  { key: "totalQuizzes", label: "Total Quizzes", icon: Award, suffix: "", background: "linear-gradient(135deg, #6366f1 0%, #7c3aed 100%)", shadow: "0 14px 30px rgba(99,102,241,.22)" },
+  { key: "thisWeek", label: "This Week", icon: TrendingUp, suffix: "", background: "linear-gradient(135deg, #d946ef 0%, #f43f5e 100%)", shadow: "0 14px 30px rgba(244,63,94,.20)" },
+  { key: "streak", label: "Current Streak", icon: Zap, suffix: "days", background: "linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%)", shadow: "0 14px 30px rgba(6,182,212,.20)" },
+  { key: "bestDay", label: "Best Day", icon: CalendarDays, suffix: "quizzes", background: "linear-gradient(135deg, #10b981 0%, #14b8a6 100%)", shadow: "0 14px 30px rgba(16,185,129,.20)" },
 ];
 
 const UserDashboard = () => {
@@ -56,7 +56,6 @@ const UserDashboard = () => {
       })
       .reduce((sum, item) => sum + item.count, 0);
     const bestDay = Math.max(...heatmapData.map((item) => item.count), 0);
-
     const activityDates = new Set(heatmapData.filter((item) => item.count > 0).map((item) => item.date));
     const cursor = new Date();
     let streak = 0;
@@ -64,7 +63,6 @@ const UserDashboard = () => {
       streak += 1;
       cursor.setDate(cursor.getDate() - 1);
     }
-
     return { totalQuizzes: total, thisWeek, streak, bestDay };
   };
 
@@ -74,10 +72,8 @@ const UserDashboard = () => {
       try {
         const token = localStorage.getItem("token");
         const user = JSON.parse(localStorage.getItem("user") || "null");
-        const userId = user?.id;
-        if (!userId || !token) return;
-
-        const combined = await fetchQuizzesWithLatestAttempts(userId, token);
+        if (!user?.id || !token) return;
+        const combined = await fetchQuizzesWithLatestAttempts(user.id, token);
         const data = convertToHeatmapData(combined);
         if (active) {
           setActivityData(data);
@@ -111,33 +107,34 @@ const UserDashboard = () => {
         <QuoteOfTheDay />
 
         <section aria-label="Learning statistics" className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {STAT_CARDS.map(({ key, label, icon: Icon, suffix, gradient, glow }, index) => (
+          {STAT_CARDS.map(({ key, label, icon: Icon, suffix, background, shadow }, index) => (
             <motion.article
               key={key}
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={{ y: 18 }}
+              animate={{ y: 0 }}
               transition={{ delay: index * 0.08, duration: 0.45 }}
-              whileHover={{ y: -5 }}
-              className={`group relative isolate overflow-hidden rounded-2xl bg-gradient-to-br ${gradient} p-5 text-white shadow-xl ${glow} sm:p-6`}
+              whileHover={{ y: -5, scale: 1.015 }}
+              style={{ background, boxShadow: shadow }}
+              className="group relative isolate overflow-hidden rounded-2xl p-5 text-white sm:p-6"
             >
-              <div className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full border border-white/15 transition-transform duration-700 group-hover:scale-125" />
-              <div className="pointer-events-none absolute -right-2 -top-4 h-24 w-24 rounded-full bg-white/[0.08] blur-2xl" />
+              <div className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full border border-white/20 transition-transform duration-700 group-hover:scale-125" />
+              <div className="pointer-events-none absolute -right-2 -top-4 h-24 w-24 rounded-full bg-white/10 blur-2xl" />
               <div className="relative flex items-center justify-between gap-3">
-                <span className="text-sm font-semibold text-white/90">{label}</span>
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/20 shadow-inner backdrop-blur-sm transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110">
+                <span className="text-sm font-semibold text-white">{label}</span>
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/20 text-white shadow-inner backdrop-blur-sm transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110">
                   <Icon size={19} />
                 </span>
               </div>
               <div className="relative mt-5 flex items-baseline gap-2">
-                <strong className="text-3xl font-extrabold tracking-tight sm:text-[2.15rem]">{stats[key]}</strong>
-                {suffix && <span className="text-sm font-semibold text-white/80">{suffix}</span>}
+                <strong className="text-3xl font-extrabold tracking-tight text-white sm:text-[2.15rem]">{stats[key]}</strong>
+                {suffix && <span className="text-sm font-semibold text-white/90">{suffix}</span>}
               </div>
-              <div className="relative mt-4 h-1 overflow-hidden rounded-full bg-white/20">
+              <div className="relative mt-4 h-1 overflow-hidden rounded-full bg-white/25">
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{ width: "68%" }}
                   transition={{ delay: 0.35 + index * 0.08, duration: 0.8 }}
-                  className="h-full rounded-full bg-white/70"
+                  className="h-full rounded-full bg-white/90"
                 />
               </div>
             </motion.article>
@@ -145,14 +142,17 @@ const UserDashboard = () => {
         </section>
 
         <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={{ y: 20 }}
+          animate={{ y: 0 }}
           transition={{ delay: 0.25, duration: 0.5 }}
           className="overflow-hidden rounded-[26px] border border-slate-200/80 bg-white p-5 shadow-[0_16px_50px_rgba(31,50,90,0.07)] sm:p-7 lg:p-8"
         >
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
             <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/20">
+              <span
+                style={{ background: "linear-gradient(135deg, #6366f1 0%, #7c3aed 100%)" }}
+                className="flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-lg"
+              >
                 <Activity size={21} />
               </span>
               <div>
@@ -177,9 +177,7 @@ const UserDashboard = () => {
                   return "color-level-1";
                 }}
                 tooltipDataAttrs={(value) =>
-                  value?.date
-                    ? { "data-tip": `${value.date}: ${value.count || 0} quizzes completed` }
-                    : null
+                  value?.date ? { "data-tip": `${value.date}: ${value.count || 0} quizzes completed` } : null
                 }
                 showWeekdayLabels
               />
@@ -187,13 +185,11 @@ const UserDashboard = () => {
           </div>
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
-            <p className="m-0 text-xs font-medium text-slate-500">
-              Keep showing up. Your consistency matters.
-            </p>
+            <p className="m-0 text-xs font-medium text-slate-500">Keep showing up. Your consistency matters.</p>
             <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
               <span>Less</span>
-              {["bg-slate-100", "bg-emerald-200", "bg-emerald-400", "bg-emerald-500", "bg-emerald-700"].map((color, index) => (
-                <span key={index} className={`h-3 w-3 rounded-[4px] ${color} ring-1 ring-black/5`} />
+              {["#eef2f7", "#bbf7d0", "#4ade80", "#16a34a", "#166534"].map((color) => (
+                <span key={color} style={{ backgroundColor: color }} className="h-3 w-3 rounded-[4px] ring-1 ring-black/5" />
               ))}
               <span>More</span>
             </div>
