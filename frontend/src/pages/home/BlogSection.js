@@ -3,6 +3,7 @@ import SectionTitle from '../../components/SectionTitle';
 import SinglePost from '../../components/Blog/SinglePost';
 import axios from 'axios'; // nhớ cài nếu chưa: npm install axios
 import config from '../../config';
+import { HOME_MOCK_DATA, USE_HOME_MOCK_DATA } from './homeMockData';
 const Blog = () => {
     const [posts, setPosts] = useState([]); // Luôn khởi tạo là mảng
     const [loading, setLoading] = useState(true);
