@@ -2,39 +2,36 @@ import React, { useEffect, useState } from "react";
 import CalendarHeatmap from "react-calendar-heatmap";
 import "react-calendar-heatmap/dist/styles.css";
 import { subDays } from "date-fns";
-import UserHeader from "../../components/User/userHeader";
+import { motion } from "framer-motion";
+import { TrendingUp, CalendarDays, Award, Zap, Activity } from "lucide-react";
 import QuoteOfTheDay from "../../components/QuoteOfTheDay";
-import { TrendingUp, Calendar, Award, Zap } from "lucide-react";
 import config from "../../config";
 
+const STAT_CARDS = [
+  { key: "totalQuizzes", label: "Total Quizzes", icon: Award, suffix: "", gradient: "from-indigo-500 to-violet-600", glow: "shadow-indigo-500/15" },
+  { key: "thisWeek", label: "This Week", icon: TrendingUp, suffix: "", gradient: "from-fuchsia-500 to-rose-500", glow: "shadow-rose-500/15" },
+  { key: "streak", label: "Current Streak", icon: Zap, suffix: "days", gradient: "from-sky-500 to-cyan-400", glow: "shadow-cyan-500/15" },
+  { key: "bestDay", label: "Best Day", icon: CalendarDays, suffix: "quizzes", gradient: "from-emerald-500 to-teal-400", glow: "shadow-emerald-500/15" },
+];
 
 const UserDashboard = () => {
   const [activityData, setActivityData] = useState([]);
-  const [stats, setStats] = useState({
-    totalQuizzes: 0,
-    thisWeek: 0,
-    streak: 0,
-    bestDay: 0,
-  });
+  const [stats, setStats] = useState({ totalQuizzes: 0, thisWeek: 0, streak: 0, bestDay: 0 });
 
   const fetchQuizzesWithLatestAttempts = async (userId, token) => {
-    const res = await fetch(`${config.API_URL}/api/${userId}/quizzes`, {
+    const response = await fetch(`${config.API_URL}/api/${userId}/quizzes`, {
       headers: { Authorization: `Bearer ${token}` },
     });
+    if (!response.ok) throw new Error("Unable to load quizzes");
+    const quizzes = await response.json();
 
-    const quizzes = await res.json();
-
-    const enriched = await Promise.all(
-      quizzes.map(async (quiz) => {
-        const attemptRes = await fetch(`${config.API_URL}/api/results/latest/${quiz.id}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const latestAttempt = await attemptRes.json();
-        return { ...quiz, latestAttempt };
-      })
-    );
-
-    return enriched;
+    return Promise.all(quizzes.map(async (quiz) => {
+      const attemptResponse = await fetch(`${config.API_URL}/api/results/latest/${quiz.id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!attemptResponse.ok) return { ...quiz, latestAttempt: null };
+      return { ...quiz, latestAttempt: await attemptResponse.json() };
+    }));
   };
 
   const convertToHeatmapData = (quizAttempts) => {
@@ -45,395 +42,177 @@ const UserDashboard = () => {
         dateMap[date] = (dateMap[date] || 0) + 1;
       }
     });
-
     return Object.entries(dateMap).map(([date, count]) => ({ date, count }));
   };
 
   const calculateStats = (heatmapData) => {
     const total = heatmapData.reduce((sum, item) => sum + item.count, 0);
-
     const now = new Date();
     const weekAgo = subDays(now, 7);
-    const thisWeekCount = heatmapData
-      .filter((item) => {
-        const itemDate = new Date(item.date);
+    const thisWeek = heatmapData
+      .filter(({ date }) => {
+        const itemDate = new Date(date);
         return itemDate >= weekAgo && itemDate <= now;
       })
       .reduce((sum, item) => sum + item.count, 0);
+    const bestDay = Math.max(...heatmapData.map((item) => item.count), 0);
 
-    const maxCount = Math.max(...heatmapData.map((item) => item.count), 0);
-
-    let currentStreak = 0;
-    const sortedDates = heatmapData
-      .map((item) => ({ ...item, dateObj: new Date(item.date) }))
-      .sort((a, b) => b.dateObj - a.dateObj);
-
-    for (let i = 0; i < sortedDates.length; i++) {
-      if (sortedDates[i].count > 0) {
-        currentStreak++;
-      } else {
-        break;
-      }
+    const activityDates = new Set(heatmapData.filter((item) => item.count > 0).map((item) => item.date));
+    const cursor = new Date();
+    let streak = 0;
+    while (activityDates.has(cursor.toISOString().slice(0, 10))) {
+      streak += 1;
+      cursor.setDate(cursor.getDate() - 1);
     }
 
-    return {
-      totalQuizzes: total,
-      thisWeek: thisWeekCount,
-      streak: currentStreak,
-      bestDay: maxCount,
-    };
+    return { totalQuizzes: total, thisWeek, streak, bestDay };
   };
 
   useEffect(() => {
+    let active = true;
     const init = async () => {
       try {
         const token = localStorage.getItem("token");
-        const userStr = localStorage.getItem("user");
-        const user = JSON.parse(userStr);
-        const userId = user.id || user.id;
+        const user = JSON.parse(localStorage.getItem("user") || "null");
+        const userId = user?.id;
+        if (!userId || !token) return;
 
         const combined = await fetchQuizzesWithLatestAttempts(userId, token);
         const data = convertToHeatmapData(combined);
-        setActivityData(data);
-        setStats(calculateStats(data));
-      } catch (err) {
-        console.error("Lỗi khi lấy dữ liệu heatmap:", err);
+        if (active) {
+          setActivityData(data);
+          setStats(calculateStats(data));
+        }
+      } catch (error) {
+        console.error("Error loading dashboard activity:", error);
       }
     };
-
     init();
+    return () => { active = false; };
   }, []);
 
-  const StatCard = ({ icon: Icon, label, value, color, gradient }) => (
-    <div
-      className="stat-card"
-      style={{
-        background: gradient,
-        borderRadius: "16px",
-        padding: "20px",
-        boxShadow: "0 4px 20px rgba(0, 0, 0, 0.08)",
-        transition: "all 0.3s ease",
-        border: "1px solid rgba(255, 255, 255, 0.2)",
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.transform = "translateY(-5px)";
-        e.currentTarget.style.boxShadow = "0 8px 30px rgba(0, 0, 0, 0.15)";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.transform = "translateY(0)";
-        e.currentTarget.style.boxShadow = "0 4px 20px rgba(0, 0, 0, 0.08)";
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "12px",
-          marginBottom: "8px",
-        }}
-      >
-        <div
-          style={{
-            width: "40px",
-            height: "40px",
-            borderRadius: "10px",
-            background: "rgba(255, 255, 255, 0.3)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Icon size={20} color="white" />
-        </div>
-        <span
-          style={{
-            fontSize: "14px",
-            fontWeight: "600",
-            color: "white",
-            opacity: 0.9,
-          }}
-        >
-          {label}
-        </span>
-      </div>
-      <div
-        style={{
-          fontSize: "32px",
-          fontWeight: "bold",
-          color: "white",
-          marginTop: "8px",
-        }}
-      >
-        {value}
-      </div>
-    </div>
-  );
-
   return (
-    <>
-      <style>
-        {`
-          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    <div className="relative min-h-screen overflow-hidden bg-[#f4f7fc]">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[440px] bg-[radial-gradient(ellipse_at_15%_0%,rgba(99,102,241,0.13),transparent_55%),radial-gradient(ellipse_at_90%_5%,rgba(14,165,233,0.10),transparent_45%)]" />
 
-          * {
-            font-family: 'Inter', sans-serif;
-          }
-
-          .dashboard-container {
-            min-height: 100vh;
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-          }
-
-          .stat-card {
-            cursor: pointer;
-          }
-
-          .heatmap-container {
-            background: white;
-            border-radius: 20px;
-            padding: 32px;
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
-            border: 1px solid rgba(102, 126, 234, 0.1);
-          }
-
-          .heatmap-title {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 24px;
-            padding-bottom: 20px;
-            border-bottom: 2px solid rgba(102, 126, 234, 0.1);
-          }
-
-          .heatmap-title h2 {
-            font-size: 24px;
-            font-weight: 700;
-            color: #2d3748;
-            margin: 0;
-          }
-
-          .react-calendar-heatmap {
-            width: 100%;
-          }
-
-          .react-calendar-heatmap .color-empty {
-            fill: #ebedf0;
-          }
-
-          .react-calendar-heatmap .color-github-1 {
-            fill: #c6e48b;
-          }
-
-          .react-calendar-heatmap .color-github-2 {
-            fill: #7bc96f;
-          }
-
-          .react-calendar-heatmap .color-github-3 {
-            fill: #239a3b;
-          }
-
-          .react-calendar-heatmap .color-github-4 {
-            fill: #196127;
-          }
-
-          .react-calendar-heatmap rect:hover {
-            stroke: #667eea;
-            stroke-width: 2px;
-          }
-
-          .legend-container {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            margin-top: 20px;
-            padding: 16px;
-            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-            border-radius: 12px;
-            flex-wrap: wrap;
-          }
-
-          .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 13px;
-            color: #4a5568;
-            font-weight: 500;
-          }
-
-          .legend-box {
-            width: 16px;
-            height: 16px;
-            border-radius: 4px;
-          }
-
-          @media (max-width: 640px) {
-            .heatmap-container {
-              padding: 20px;
-            }
-
-            .heatmap-title h2 {
-              font-size: 20px;
-            }
-
-            .legend-container {
-              gap: 12px;
-            }
-          }
-        `}
-      </style>
-
-      <div className="dashboard-container">
-        <main className="max-w-screen-xl mx-auto p-4 sm:p-6 lg:p-8">
-          {/* Quote of the Day */}
-          <QuoteOfTheDay />
-
-          {/* Stats Grid */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-              gap: "20px",
-              marginBottom: "32px",
-              marginTop: "15px",
-            }}
-          >
-            <StatCard
-              icon={Award}
-              label="Total Quizzes"
-              value={stats.totalQuizzes}
-              gradient="linear-gradient(135deg, #667eea 0%, #764ba2 100%)"
-            />
-            <StatCard
-              icon={TrendingUp}
-              label="This Week"
-              value={stats.thisWeek}
-              gradient="linear-gradient(135deg, #f093fb 0%, #f5576c 100%)"
-            />
-            <StatCard
-              icon={Zap}
-              label="Current Streak"
-              value={`${stats.streak} days`}
-              gradient="linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)"
-            />
-            <StatCard
-              icon={Calendar}
-              label="Best Day"
-              value={`${stats.bestDay} quizzes`}
-              gradient="linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)"
-            />
+      <main className="relative mx-auto w-full max-w-[1320px] px-4 py-8 sm:px-7 sm:py-10 lg:px-10">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-indigo-500">Your learning space</p>
+            <h1 className="m-0 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Welcome back!</h1>
+            <p className="mb-0 mt-2 text-sm text-slate-500 sm:text-base">Small steps every day lead to big achievements.</p>
           </div>
+          <div className="hidden items-center gap-2 rounded-full border border-white bg-white/80 px-4 py-2 text-xs font-semibold text-slate-500 shadow-sm sm:inline-flex">
+            <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,0.12)]" />
+            Learning dashboard
+          </div>
+        </div>
 
-          {/* Heatmap Section */}
-          <div className="heatmap-container">
-            <div className="heatmap-title">
-              <div
-                style={{
-                  width: "48px",
-                  height: "48px",
-                  borderRadius: "12px",
-                  background:
-                    "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  boxShadow: "0 4px 15px rgba(102, 126, 234, 0.3)",
-                }}
-              >
-                <Calendar size={24} color="white" />
-              </div>
-              <div>
-                <h2>Your Activity</h2>
-                <p
-                  style={{
-                    fontSize: "14px",
-                    color: "#718096",
-                    margin: 0,
-                    fontWeight: 500,
-                  }}
-                >
-                  Quiz activity over the past year
-                </p>
-              </div>
-            </div>
+        <QuoteOfTheDay />
 
-            <div className="overflow-x-auto">
-              <div className="scale-[0.8] sm:scale-100 origin-top-left">
-                <CalendarHeatmap
-                  startDate={subDays(new Date(), 365)}
-                  endDate={new Date()}
-                  values={activityData}
-                  classForValue={(value) => {
-                    if (!value) return "color-empty";
-                    if (value.count >= 3) return "color-github-4";
-                    if (value.count === 2) return "color-github-3";
-                    if (value.count === 1) return "color-github-2";
-                    return "color-github-1";
-                  }}
-                  tooltipDataAttrs={(value) =>
-                    value && value.date
-                      ? {
-                          "data-tip": `${value.date}: ${value.count} quizzes completed`,
-                        }
-                      : null
-                  }
-                  showWeekdayLabels
+        <section aria-label="Learning statistics" className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {STAT_CARDS.map(({ key, label, icon: Icon, suffix, gradient, glow }, index) => (
+            <motion.article
+              key={key}
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.08, duration: 0.45 }}
+              whileHover={{ y: -5 }}
+              className={`group relative isolate overflow-hidden rounded-2xl bg-gradient-to-br ${gradient} p-5 text-white shadow-xl ${glow} sm:p-6`}
+            >
+              <div className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full border border-white/15 transition-transform duration-700 group-hover:scale-125" />
+              <div className="pointer-events-none absolute -right-2 -top-4 h-24 w-24 rounded-full bg-white/[0.08] blur-2xl" />
+              <div className="relative flex items-center justify-between gap-3">
+                <span className="text-sm font-semibold text-white/90">{label}</span>
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/20 shadow-inner backdrop-blur-sm transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110">
+                  <Icon size={19} />
+                </span>
+              </div>
+              <div className="relative mt-5 flex items-baseline gap-2">
+                <strong className="text-3xl font-extrabold tracking-tight sm:text-[2.15rem]">{stats[key]}</strong>
+                {suffix && <span className="text-sm font-semibold text-white/80">{suffix}</span>}
+              </div>
+              <div className="relative mt-4 h-1 overflow-hidden rounded-full bg-white/20">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: "68%" }}
+                  transition={{ delay: 0.35 + index * 0.08, duration: 0.8 }}
+                  className="h-full rounded-full bg-white/70"
                 />
               </div>
-            </div>
+            </motion.article>
+          ))}
+        </section>
 
-            {/* Legend */}
-            <div className="legend-container">
-              <span
-                style={{ fontSize: "13px", fontWeight: 600, color: "#4a5568" }}
-              >
-                Less
+        <motion.section
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25, duration: 0.5 }}
+          className="overflow-hidden rounded-[26px] border border-slate-200/80 bg-white p-5 shadow-[0_16px_50px_rgba(31,50,90,0.07)] sm:p-7 lg:p-8"
+        >
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
+            <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/20">
+                <Activity size={21} />
               </span>
-              <div className="legend-item">
-                <div
-                  className="legend-box"
-                  style={{ background: "#ebedf0" }}
-                ></div>
-                <span>0</span>
+              <div>
+                <h2 className="m-0 text-lg font-bold tracking-tight text-slate-900 sm:text-xl">Your activity</h2>
+                <p className="m-0 mt-1 text-xs text-slate-500 sm:text-sm">A year of progress, one day at a time</p>
               </div>
-              <div className="legend-item">
-                <div
-                  className="legend-box"
-                  style={{ background: "#c6e48b" }}
-                ></div>
-                <span>1</span>
-              </div>
-              <div className="legend-item">
-                <div
-                  className="legend-box"
-                  style={{ background: "#7bc96f" }}
-                ></div>
-                <span>2</span>
-              </div>
-              <div className="legend-item">
-                <div
-                  className="legend-box"
-                  style={{ background: "#239a3b" }}
-                ></div>
-                <span>3</span>
-              </div>
-              <div className="legend-item">
-                <div
-                  className="legend-box"
-                  style={{ background: "#196127" }}
-                ></div>
-                <span>3+</span>
-              </div>
-              <span
-                style={{ fontSize: "13px", fontWeight: 600, color: "#4a5568" }}
-              >
-                More
-              </span>
+            </div>
+            <span className="rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-600">Last 12 months</span>
+          </div>
+
+          <div className="overflow-x-auto pb-2">
+            <div className="min-w-[760px]">
+              <CalendarHeatmap
+                startDate={subDays(new Date(), 365)}
+                endDate={new Date()}
+                values={activityData}
+                classForValue={(value) => {
+                  if (!value || value.count === 0) return "color-empty";
+                  if (value.count >= 4) return "color-level-4";
+                  if (value.count === 3) return "color-level-3";
+                  if (value.count === 2) return "color-level-2";
+                  return "color-level-1";
+                }}
+                tooltipDataAttrs={(value) =>
+                  value?.date
+                    ? { "data-tip": `${value.date}: ${value.count || 0} quizzes completed` }
+                    : null
+                }
+                showWeekdayLabels
+              />
             </div>
           </div>
-        </main>
-      </div>
-    </>
+
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+            <p className="m-0 text-xs font-medium text-slate-500">
+              Keep showing up. Your consistency matters.
+            </p>
+            <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+              <span>Less</span>
+              {["bg-slate-100", "bg-emerald-200", "bg-emerald-400", "bg-emerald-500", "bg-emerald-700"].map((color, index) => (
+                <span key={index} className={`h-3 w-3 rounded-[4px] ${color} ring-1 ring-black/5`} />
+              ))}
+              <span>More</span>
+            </div>
+          </div>
+        </motion.section>
+      </main>
+
+      <style>{`
+        .react-calendar-heatmap { width: 100%; }
+        .react-calendar-heatmap text { fill: #94a3b8; font-size: 10px; }
+        .react-calendar-heatmap .color-empty { fill: #eef2f7; }
+        .react-calendar-heatmap .color-level-1 { fill: #bbf7d0; }
+        .react-calendar-heatmap .color-level-2 { fill: #4ade80; }
+        .react-calendar-heatmap .color-level-3 { fill: #16a34a; }
+        .react-calendar-heatmap .color-level-4 { fill: #166534; }
+        .react-calendar-heatmap rect { rx: 3px; ry: 3px; transition: stroke .18s ease, opacity .18s ease; }
+        .react-calendar-heatmap rect:hover { stroke: #6366f1; stroke-width: 1.8px; opacity: .82; }
+      `}</style>
+    </div>
   );
 };
 
