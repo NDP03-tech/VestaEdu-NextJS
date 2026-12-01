@@ -5,6 +5,7 @@ import { Card } from "../ui/Card";
 export const SingleEvent = ({
   eventClass = "",
   eventID,
+  eventImg,
   eventDayCount = "10",
   eventDate = "April, 2022",
   eventStartTime = "10:30 AM",
@@ -18,6 +19,7 @@ export const SingleEvent = ({
       hover
       className={`group flex flex-col md:flex-row items-stretch overflow-hidden bg-white transition-all duration-300 hover:shadow-lg ${eventClass}`}
     >
+      {eventImg && <div className="h-40 w-full shrink-0 overflow-hidden md:h-auto md:w-44"><img src={eventImg} alt={eventTitle} className="h-full w-full object-cover" loading="lazy" /></div>}
       {/* Date banner */}
       <div className="flex flex-col items-center justify-center bg-blue-50 px-6 py-6 md:w-36 text-center border-b md:border-b-0 md:border-r border-blue-100">
         <span className="text-3xl font-extrabold text-blue-600 tracking-tight leading-none">

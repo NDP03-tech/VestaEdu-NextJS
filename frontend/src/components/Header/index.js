@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import MenuItems from "./MenuItems";
 import normalLogo from "../../assets/images/logos/logo-ngang.png";
 import stickyLogo from "../../assets/images/logos/logo-ngang.png";
+import "./Header.css";
 
 const Header = (props) => {
   const {
@@ -16,31 +17,29 @@ const Header = (props) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [isSticky, setIsSticky] = useState(false);
 
-  // Ref prevents stale closure & avoids re-render on every frame
   const rafId = useRef(null);
   const lastSticky = useRef(false);
 
   useEffect(() => {
+    const updateSticky = () => {
+      const next = window.scrollY > 100;
+      if (next !== lastSticky.current) {
+        lastSticky.current = next;
+        setIsSticky(next);
+      }
+    };
     const handleScroll = () => {
-      // Cancel any pending frame first
-      if (rafId.current) cancelAnimationFrame(rafId.current);
-
-      rafId.current = requestAnimationFrame(() => {
-        const shouldBeSticky = window.scrollY > 100;
-        // Only call setState when the value actually changes
-        if (shouldBeSticky !== lastSticky.current) {
-          lastSticky.current = shouldBeSticky;
-          setIsSticky(shouldBeSticky);
-        }
+      if (rafId.current !== null) return;
+      rafId.current = window.requestAnimationFrame(() => {
+        rafId.current = null;
+        updateSticky();
       });
     };
-
-    // passive:true lets browser scroll without waiting for JS
+    updateSticky();
     window.addEventListener("scroll", handleScroll, { passive: true });
-
     return () => {
       window.removeEventListener("scroll", handleScroll);
-      if (rafId.current) cancelAnimationFrame(rafId.current);
+      if (rafId.current !== null) window.cancelAnimationFrame(rafId.current);
     };
   }, []);
 
@@ -112,14 +111,6 @@ const Header = (props) => {
                       <img
                         src={isSticky ? stickyLogo : normalLogo}
                         alt="Vesta Academy"
-                        style={{
-                          width: "250px",
-                          height: "200px",
-                          objectFit: "contain",
-                          display: "flex",
-                          marginTop: "-45px",
-                          padding: "0",
-                        }}
                       />
                     </Link>
                   </div>
