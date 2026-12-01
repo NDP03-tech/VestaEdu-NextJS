@@ -10,7 +10,6 @@ import Counter from "./CounterSection";
 import ScrollToTop from "../../components/ScrollTop";
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
-import Footer from "../../components/Footer";
 import HomeStaticPreview from "./HomeStaticPreview";
 import useSmoothScroll from "./useSmoothScroll";
 import "./HomeMain.css";
@@ -58,7 +57,7 @@ const HomeMain = () => {
           <Reveal><Counter /></Reveal>
           <Reveal><Event /></Reveal>
           <Reveal><Blog /></Reveal>
-          <HomeStaticShowcase />
+          <Reveal><HomeStaticPreview /></Reveal>
           <ScrollToTop scrollClassName="home react__up___scroll" />
         </div>
       </div>
