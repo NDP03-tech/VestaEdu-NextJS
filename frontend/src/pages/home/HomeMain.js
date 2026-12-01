@@ -4,6 +4,7 @@ import About from "./AboutSection";
 import Service from "./ServiceSection";
 import HomeSlider from "./SliderSection";
 import Course from "./CourseSection";
+import FeaturedPrograms from "./FeaturedProgramsSection";
 import Event from "./EventSection";
 import Counter from "./CounterSection";
 import ScrollToTop from "../../components/ScrollTop";
@@ -49,6 +50,7 @@ const HomeMain = () => {
           <Header />
           <HomeSlider />
           <Reveal><About /></Reveal>
+          <Reveal><FeaturedPrograms /></Reveal>
           <Reveal><Course /></Reveal>
           <Reveal><Service /></Reveal>
           <Reveal><Counter /></Reveal>
