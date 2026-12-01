@@ -331,7 +331,7 @@ const QuizBuilder = () => {
               type="button"
               onClick={handleSaveQuizInfo}
               disabled={saving}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--va-success)] px-4 py-2.5 text-sm font-bold text-[color:var(--va-text-on-brand)] shadow-md shadow-emerald-900/10 transition hover:-translate-y-0.5 hover:bg-[var(--va-success-text)] hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[color:var(--va-success)] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-md"
+              className="group inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[color:var(--va-brand)] bg-[var(--va-brand)] px-5 py-2.5 text-sm font-bold text-[color:var(--va-text-on-brand)] shadow-[0_6px_18px_rgba(37,99,235,0.2)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--va-brand-hover)] hover:shadow-[0_10px_24px_rgba(37,99,235,0.25)] focus:outline-none focus:ring-2 focus:ring-[color:var(--va-brand)] focus:ring-offset-2 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none"
             >
               {saving ? (
                 <>

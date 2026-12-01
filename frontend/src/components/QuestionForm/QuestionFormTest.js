@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { Save, Check } from "lucide-react";
 import RichTextEditor from "../Editor/RichTextEditor";
 import ReadingTaskEditor from "../Editor/ReadingTaskEditor";
 import EditorSection from "../Editor/EditorSection";
@@ -302,22 +303,21 @@ const QuestionFormTest = ({
             </EditorSection>
 
             {/* Actions */}
-            <div className="flex justify-center border-t border-dashed border-[color:var(--va-border-strong)] pt-5">
+            <div className="flex flex-col-reverse gap-3 border-t border-[color:var(--va-border)] pt-5 sm:flex-row sm:items-center sm:justify-between">
+              <p className="m-0 text-xs leading-5 text-[color:var(--va-text-subtle)]">
+                {questionId
+                  ? "Your edits are staged until you save the quiz."
+                  : "Add this question to your quiz, then save all changes."}
+              </p>
               {!questionId ? (
-                <button
-                  type="button"
-                  onClick={handleCreateQuestion}
-                  className="w-full cursor-pointer rounded-lg bg-[var(--va-success)] px-8 py-2.5 text-sm font-semibold text-[color:var(--va-text-on-brand)] transition-colors hover:bg-[var(--va-success-text)] sm:w-auto sm:min-w-[200px]"
-                >
-                  Save question
+                <button type="button" onClick={handleCreateQuestion}
+                  className="group inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-transparent bg-[var(--va-brand)] px-6 py-3 text-sm font-semibold text-[color:var(--va-text-on-brand)] shadow-[0_6px_16px_rgba(37,99,235,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--va-brand-hover)] hover:shadow-[0_10px_22px_rgba(37,99,235,0.22)] focus:outline-none focus:ring-2 focus:ring-[color:var(--va-brand)] focus:ring-offset-2 active:translate-y-0 sm:w-auto sm:min-w-[190px]">
+                  <Save size={16} className="transition-transform group-hover:scale-110" /> Save question
                 </button>
               ) : (
-                <button
-                  type="button"
-                  onClick={handleUpdateQuestion}
-                  className="w-full cursor-pointer rounded-lg bg-[var(--va-warning)] px-8 py-2.5 text-sm font-semibold text-[color:var(--va-text-on-brand)] transition-colors hover:bg-[var(--va-warning)] sm:w-auto sm:min-w-[200px]"
-                >
-                  Update question
+                <button type="button" onClick={handleUpdateQuestion}
+                  className="group inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[color:var(--va-brand)] bg-[var(--va-brand-soft)] px-6 py-3 text-sm font-semibold text-[color:var(--va-brand-text)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--va-brand)] hover:text-[color:var(--va-text-on-brand)] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[color:var(--va-brand)] focus:ring-offset-2 active:translate-y-0 sm:w-auto sm:min-w-[190px]">
+                  <Check size={16} className="transition-transform group-hover:scale-110" /> Update question
                 </button>
               )}
             </div>
