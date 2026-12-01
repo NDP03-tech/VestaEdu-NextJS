@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import CountUp from 'react-countup';
+import { HOME_MOCK_DATA } from './homeMockData';
 
 const Counter = () => {
     const [viewed, setViewed] = useState(false);
@@ -23,13 +24,7 @@ const Counter = () => {
         return () => observer.disconnect();
     }, []);
 
-    const counters = [
-        { countNum: 1478, countTitle: 'Successfully Trained', counterSubtext: 'ENROLLED LEARNERS' },
-        { countNum: 1731, countTitle: 'Available Courses', counterSubtext: 'COUNTRYWIDE AWARDS' },
-        { countNum: 280, countTitle: 'Scheduled Events', counterSubtext: 'SUCCESS EVENTS' },
-        { countNum: 1045, countTitle: 'Getting Featured on', counterSubtext: 'ONLINE COURSES' }
-    ];
-
+    const counters = HOME_MOCK_DATA.counters;
     return (
         <div className="count__area pb---110">
             <div className="container count__width">

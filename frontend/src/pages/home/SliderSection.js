@@ -2,11 +2,9 @@ import { useState } from "react";
 import ModalVideo from "react-modal-video";
 import { Link } from "react-router-dom";
 import Slider from "react-slick";
-import "./HomeSlider_centering.css"; // Import the centering styles
+import "./HomeSlider_centering.css";
+import { HOME_MOCK_DATA } from "./homeMockData";
 
-import sliderImg1 from "../../assets/images/slider/anhcover.jpg";
-import sliderImg2 from "../../assets/images/slider/image.png";
-import sliderImg12 from "../../assets/images/slider/12.jpg";
 
 const HomeSlider = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -53,22 +51,22 @@ const HomeSlider = () => {
               <div className="slider-img">
                 <img
                   className="desktop"
-                  src={sliderImg1}
+                  src={HOME_MOCK_DATA.slider[0].image}
                   alt="Slider Image 1"
                 />
-                <img className="mobile" src={sliderImg1} alt="Slider Image 1" />
+                <img className="mobile" src={HOME_MOCK_DATA.slider[0].mobileImage} alt="Slider Image 1" />
               </div>
             </div>
             <div className="single-slide">
               <div className="slider-img">
                 <img
                   className="desktop"
-                  src={sliderImg2}
+                  src={HOME_MOCK_DATA.slider[1].image}
                   alt="Slider Image 2"
                 />
                 <img
                   className="mobile"
-                  src={sliderImg12}
+                  src={HOME_MOCK_DATA.slider[1].mobileImage}
                   alt="Slider Image 2"
                 />
               </div>
