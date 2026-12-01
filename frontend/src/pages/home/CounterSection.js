@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import CountUp from 'react-countup';
+import { HOME_MOCK_DATA } from './homeMockData';
 
 const Counter = () => {
     const [viewed, setViewed] = useState(false);
