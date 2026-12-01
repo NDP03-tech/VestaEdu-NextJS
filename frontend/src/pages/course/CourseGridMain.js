@@ -3,6 +3,7 @@ import ReactPaginate from "react-paginate";
 import SingleCourseThree from "../../components/Course/SingleCourseThree";
 import "./CourseGridMain.css";
 import config from "../../config";
+import { unwrapApiList } from "../../utils/apiResponse";
 
 const CourseGridMain = () => {
   const [courses, setCourses] = useState([]);
@@ -21,7 +22,7 @@ const CourseGridMain = () => {
         const response = await fetch(`${config.API_URL}/api/course`);
         if (!response.ok) throw new Error("Không thể tải danh sách khóa học");
         const data = await response.json();
-        setCourses(data);
+        setCourses(unwrapApiList(data));
       } catch (error) {
         setError(error.message);
       } finally {
