@@ -8,46 +8,33 @@ import Event from "./EventSection";
 import Counter from "./CounterSection";
 import ScrollToTop from "../../components/ScrollTop";
 import Header from "../../components/Header";
+import Footer from "../../components/Footer";
+import HomeStaticPreview from "./HomeStaticPreview";
 import useSmoothScroll from "./useSmoothScroll";
 import "./HomeMain.css";
 
-/* ─────────────────────────────────────────────
-   Hook: observe every [data-reveal] element and
-   add class "is-visible" when it enters viewport
-───────────────────────────────────────────── */
 const useScrollReveal = () => {
   useEffect(() => {
-    const els = document.querySelectorAll("[data-reveal]");
-
+    const elements = document.querySelectorAll("[data-reveal]");
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target); // fire once
+            observer.unobserve(entry.target);
           }
         });
       },
-      {
-        threshold: 0.12, // 12% of element must be visible
-        rootMargin: "0px 0px -48px 0px",
-      }
+      { threshold: 0.12, rootMargin: "0px 0px -48px 0px" }
     );
 
-    els.forEach((el) => observer.observe(el));
+    elements.forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   }, []);
 };
 
-/* ─────────────────────────────────────────────
-   Wrapper adds data-reveal + optional delay
-───────────────────────────────────────────── */
-const Reveal = ({ children, delay = 0 }) => (
-  <div
-    data-reveal
-    className="reveal-block"
-    style={{ "--reveal-delay": `${delay}ms` }}
-  >
+const Reveal = ({ children }) => (
+  <div data-reveal className="reveal-block">
     {children}
   </div>
 );
@@ -61,37 +48,18 @@ const HomeMain = () => {
       <div className="react-wrapper">
         <div className="react-wrapper-inner">
           <Header />
-
-          {/* Slider: no reveal — visible immediately */}
           <HomeSlider />
-
-          <Reveal delay={0}>
-            <About />
-          </Reveal>
-
-          <Reveal delay={0}>
-            <Course />
-          </Reveal>
-
-          <Reveal delay={0}>
-            <Service />
-          </Reveal>
-
-          <Reveal delay={0}>
-            <Counter />
-          </Reveal>
-
-          <Reveal delay={0}>
-            <Event />
-          </Reveal>
-
-          <Reveal delay={0}>
-            <Blog />
-          </Reveal>
-
+          <Reveal><About /></Reveal>
+          <Reveal><Course /></Reveal>
+          <Reveal><HomeStaticPreview /></Reveal>
+          <Reveal><Service /></Reveal>
+          <Reveal><Counter /></Reveal>
+          <Reveal><Event /></Reveal>
+          <Reveal><Blog /></Reveal>
           <ScrollToTop scrollClassName="home react__up___scroll" />
         </div>
       </div>
+      <Footer />
     </>
   );
 };
