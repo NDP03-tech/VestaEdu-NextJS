@@ -53,9 +53,9 @@ const ReadingRenderer = ({
   const getStyle = (index) => {
     if (!showCorrectAnswer) return {};
     if (answerStatus[index] === true) {
-      return { backgroundColor: "#d4edda", borderColor: "#28a745" };
+      return { backgroundColor: "var(--result-correct-bg)", borderColor: "var(--result-correct-text)" };
     } else if (answerStatus[index] === false) {
-      return { backgroundColor: "#f8d7da", borderColor: "#dc3545" };
+      return { backgroundColor: "var(--result-wrong-bg)", borderColor: "var(--result-wrong-text)" };
     }
     return {};
   };
@@ -250,7 +250,7 @@ const ReadingRenderer = ({
                         margin: "0 4px",
                         padding: "6px 10px",
                         fontSize: `${fontSize}px`,
-                        borderColor: hintData ? "#faad14" : undefined,
+                        borderColor: hintData ? "var(--result-unanswered-text)" : undefined,
                         ...getStyle(index),
                       }}
                       disabled={!editable}
@@ -347,8 +347,8 @@ const ReadingRenderer = ({
                 percent={progress}
                 size="small"
                 strokeColor={{
-                  "0%": "#108ee9",
-                  "100%": "#87d068",
+                  "0%": "var(--brand-primary)",
+                  "100%": "var(--result-correct-text)",
                 }}
                 format={(percent) => (
                   <span style={{ fontSize: 12, fontWeight: 600 }}>
@@ -469,7 +469,7 @@ const ReadingRenderer = ({
       {editable && (
         <div className="reading-footer">
           <div className="footer-info">
-            <CheckCircleOutlined style={{ color: "#52c41a" }} />
+            <CheckCircleOutlined style={{ color: "var(--result-correct-text)" }} />
             <span>
               Fill in all{" "}
               {Object.keys(question?.gaps?.correct_answers || {}).length} gaps

@@ -231,7 +231,7 @@ const AdminCourse = () => {
       width: 60,
       align: "center",
       render: (_, __, index) => (
-        <Badge count={index + 1} style={{ backgroundColor: "#1890ff" }} />
+        <Badge count={index + 1} style={{ backgroundColor: "var(--va-brand)" }} />
       ),
     },
     {
@@ -263,19 +263,19 @@ const AdminCourse = () => {
       render: (_, record) => (
         <Space direction="vertical" size={4} style={{ width: "100%" }}>
           <Space>
-            <UserOutlined style={{ color: "#1890ff" }} />
+            <UserOutlined style={{ color: "var(--va-brand-text)" }} />
             <Text type="secondary">{record.author || "N/A"}</Text>
           </Space>
           <Space>
-            <ClockCircleOutlined style={{ color: "#52c41a" }} />
+            <ClockCircleOutlined style={{ color: "var(--va-success-text)" }} />
             <Text type="secondary">{record.duration || "N/A"}</Text>
           </Space>
           <Space>
-            <DollarOutlined style={{ color: "#faad14" }} />
+            <DollarOutlined style={{ color: "var(--va-warning-text)" }} />
             <Text type="secondary">{record.price || "Free"}</Text>
           </Space>
           <Space>
-            <GlobalOutlined style={{ color: "#722ed1" }} />
+            <GlobalOutlined style={{ color: "var(--va-purple)" }} />
             <Text type="secondary">{record.language || "N/A"}</Text>
           </Space>
         </Space>
@@ -303,7 +303,7 @@ const AdminCourse = () => {
             style={{
               width: 60,
               height: 60,
-              background: "#f0f0f0",
+              background: "var(--va-border)",
               borderRadius: 8,
               display: "flex",
               alignItems: "center",
@@ -371,7 +371,7 @@ const AdminCourse = () => {
   ];
 
   return (
-    <div style={{ padding: 24, background: "#f5f5f5", minHeight: "100vh" }}>
+    <div className="va-page">
       {/* Header */}
       <Card style={{ marginBottom: 24 }}>
         <Row justify="space-between" align="middle">
@@ -418,7 +418,7 @@ const AdminCourse = () => {
               title="Total Courses"
               value={courses.length}
               prefix={<BookOutlined />}
-              valueStyle={{ color: "#1890ff", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-brand-text)", fontSize: 28 }}
             />
           </Card>
         </Col>
@@ -428,7 +428,7 @@ const AdminCourse = () => {
               title="Search Results"
               value={filteredCourses.length}
               prefix={<SearchOutlined />}
-              valueStyle={{ color: "#52c41a", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-success-text)", fontSize: 28 }}
             />
           </Card>
         </Col>
@@ -441,7 +441,7 @@ const AdminCourse = () => {
                 0,
               )}
               prefix={<FileTextOutlined />}
-              valueStyle={{ color: "#faad14", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-warning-text)", fontSize: 28 }}
             />
           </Card>
         </Col>
@@ -816,32 +816,32 @@ const AdminCourse = () => {
               style={{ width: "100%", marginBottom: 16 }}
             >
               <Space>
-                <UserOutlined style={{ color: "#1890ff" }} />
+                <UserOutlined style={{ color: "var(--va-brand-text)" }} />
                 <Text strong>Instructor:</Text>
                 <Text>{previewCourse.author}</Text>
               </Space>
               <Space>
-                <BookOutlined style={{ color: "#52c41a" }} />
+                <BookOutlined style={{ color: "var(--va-success-text)" }} />
                 <Text strong>Lessons:</Text>
                 <Text>{previewCourse.lesson}</Text>
               </Space>
               <Space>
-                <ClockCircleOutlined style={{ color: "#fa8c16" }} />
+                <ClockCircleOutlined style={{ color: "var(--va-orange)" }} />
                 <Text strong>Duration:</Text>
                 <Text>{previewCourse.duration}</Text>
               </Space>
               <Space>
-                <DollarOutlined style={{ color: "#722ed1" }} />
+                <DollarOutlined style={{ color: "var(--va-purple)" }} />
                 <Text strong>Price:</Text>
                 <Text>{previewCourse.price}</Text>
               </Space>
               <Space>
-                <GlobalOutlined style={{ color: "#13c2c2" }} />
+                <GlobalOutlined style={{ color: "var(--va-cyan)" }} />
                 <Text strong>Language:</Text>
                 <Text>{previewCourse.language}</Text>
               </Space>
               <Space>
-                <CalendarOutlined style={{ color: "#eb2f96" }} />
+                <CalendarOutlined style={{ color: "var(--va-pink)" }} />
                 <Text strong>Schedule:</Text>
                 <Text>
                   {Array.isArray(previewCourse.schedule)

@@ -150,7 +150,7 @@ const AdminInstructor = () => {
     {
       title: "No",
       render: (_, __, i) => (
-        <Badge count={i + 1} style={{ background: "#1890ff" }} />
+        <Badge count={i + 1} style={{ background: "var(--va-brand)" }} />
       ),
       width: 60,
     },

@@ -148,26 +148,26 @@ const QuizBuilder = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 text-slate-600">
-        <Spinner className="h-8 w-8 text-blue-600" />
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[var(--va-bg-app)] text-[color:var(--va-text-muted)]">
+        <Spinner className="h-8 w-8 text-[color:var(--va-brand-text)]" />
         <p className="m-0 text-base font-medium">Loading quiz data...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-28 sm:pb-24">
+    <div className="min-h-screen bg-[var(--va-bg-app)] pb-28 sm:pb-24">
       {/* Header */}
-      <header className="sticky top-0 z-[1000] border-b border-slate-200 bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-[1000] border-b border-[color:var(--va-border)] bg-[var(--va-bg-header)] backdrop-blur">
         <div className="mx-auto flex max-w-[1200px] flex-col items-start gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-6 sm:px-8">
           <button
             type="button"
             onClick={() => navigate("/quiz-manage")}
-            className="cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+            className="cursor-pointer rounded-md border border-[color:var(--va-border-strong)] bg-[var(--va-bg-surface)] px-3 py-1.5 text-sm font-medium text-[color:var(--va-text-muted)] transition-colors hover:bg-[var(--va-bg-surface-2)]"
           >
             ← Back to quiz list
           </button>
-          <h2 className="m-0 text-2xl font-semibold tracking-tight text-slate-900">
+          <h2 className="m-0 text-2xl font-semibold tracking-tight text-[color:var(--va-text)]">
             Quiz builder
           </h2>
         </div>
@@ -175,7 +175,7 @@ const QuizBuilder = () => {
 
       <main className="mx-auto max-w-[1200px] px-4 py-6 sm:px-8 sm:py-8">
         {/* Quiz info */}
-        <section className="mb-8 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+        <section className="mb-8 rounded-xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] p-5 shadow-sm sm:p-8">
           <QuizInfo
             quizId={quizId}
             quizInfo={quizInfo}
@@ -185,18 +185,18 @@ const QuizBuilder = () => {
 
         {/* Questions */}
         <section>
-          <div className="mb-5 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
-            <h4 className="m-0 text-xl font-semibold text-slate-900">
+          <div className="mb-5 rounded-xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] px-5 py-4 shadow-sm">
+            <h4 className="m-0 text-xl font-semibold text-[color:var(--va-text)]">
               Questions ({questions.length})
             </h4>
           </div>
 
           {questions.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-300 bg-white px-8 py-16 text-center">
-              <h5 className="m-0 mb-2 text-xl font-semibold text-slate-900">
+            <div className="rounded-xl border border-dashed border-[color:var(--va-border-strong)] bg-[var(--va-bg-surface)] px-8 py-16 text-center">
+              <h5 className="m-0 mb-2 text-xl font-semibold text-[color:var(--va-text)]">
                 No questions yet
               </h5>
-              <p className="m-0 text-base text-slate-500">
+              <p className="m-0 text-base text-[color:var(--va-text-subtle)]">
                 Click the "Add question" button below to create your first
                 question.
               </p>
@@ -208,7 +208,7 @@ const QuizBuilder = () => {
                   key={question.id || question.questionId || index}
                   className={`rounded-xl transition-shadow duration-200 ${
                     focusedQuestionId === (question.id || question.questionId)
-                      ? "ring-4 ring-blue-500/30"
+                      ? "ring-4 ring-[color:var(--va-brand)]"
                       : ""
                   }`}
                 >
@@ -229,15 +229,15 @@ const QuizBuilder = () => {
       </main>
 
       {/* Action bar */}
-      <div className="fixed inset-x-0 bottom-0 z-[1000] border-t border-slate-200 bg-white/95 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-0 z-[1000] border-t border-[color:var(--va-border)] bg-[var(--va-bg-header)] backdrop-blur">
         <div className="mx-auto flex max-w-[1200px] flex-col items-center gap-3 px-4 py-3 sm:flex-row sm:justify-between sm:px-8">
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <Badge className="bg-blue-50 text-blue-700">
+            <Badge className="bg-[var(--va-brand-soft)] text-[color:var(--va-brand-hover)]">
               {questions.length}{" "}
               {questions.length === 1 ? "Question" : "Questions"}
             </Badge>
             {savedCount > 0 && (
-              <Badge className="bg-emerald-50 text-emerald-700">
+              <Badge className="bg-[var(--va-success-soft)] text-[color:var(--va-success-text)]">
                 {savedCount} Saved
               </Badge>
             )}
@@ -247,7 +247,7 @@ const QuizBuilder = () => {
             <button
               type="button"
               onClick={() => handleAddQuestion({})}
-              className={`${buttonBase} bg-blue-600 text-white hover:bg-blue-700`}
+              className={`${buttonBase} bg-[var(--va-brand)] text-[color:var(--va-text-on-brand)] hover:bg-[var(--va-brand-hover)]`}
             >
               + Add question
             </button>
@@ -255,7 +255,7 @@ const QuizBuilder = () => {
             <button
               type="button"
               onClick={() => navigate("/quiz-manage")}
-              className={`${buttonBase} border border-slate-300 bg-white text-slate-700 hover:bg-slate-100`}
+              className={`${buttonBase} border border-[color:var(--va-border-strong)] bg-[var(--va-bg-surface)] text-[color:var(--va-text-muted)] hover:bg-[var(--va-bg-surface-2)]`}
             >
               Cancel
             </button>
@@ -263,7 +263,7 @@ const QuizBuilder = () => {
             <button
               type="button"
               onClick={() => navigate(`/user/do-quiz/${quizId}`)}
-              className={`${buttonBase} border border-blue-200 bg-white text-blue-700 hover:bg-blue-50`}
+              className={`${buttonBase} border border-[color:var(--va-brand)] bg-[var(--va-bg-surface)] text-[color:var(--va-brand-hover)] hover:bg-[var(--va-brand-soft)]`}
             >
               Preview quiz
             </button>
@@ -272,7 +272,7 @@ const QuizBuilder = () => {
               type="button"
               onClick={handleSaveQuizInfo}
               disabled={saving}
-              className={`${buttonBase} bg-emerald-600 text-white hover:bg-emerald-700`}
+              className={`${buttonBase} bg-[var(--va-success)] text-[color:var(--va-text-on-brand)] hover:bg-[var(--va-success-text)]`}
             >
               {saving ? (
                 <>

@@ -1,0 +1,131 @@
+/* =====================================================================
+   VESTA ADMIN TOKENS  →  src/styles/admin-tokens.css
+   Kiến trúc 3 tầng (giống ielts-tokens.css):
+     1) Primitive  – thang màu thô, KHÔNG dùng trực tiếp trong component
+     2) Semantic   – vai trò (surface, text, brand, status...)
+     3) Component  – layout shell, stat card, table...
+   Phạm vi: chỉ có hiệu lực khi <html data-admin-theme="light|dark"> được
+   AdminThemeProvider gắn vào. Rời khu vực /admin thì thuộc tính bị gỡ,
+   landing page và trang làm bài không bị ảnh hưởng.
+   Tiền tố --va-* để không đụng token --slate-*, --surface-* của IELTS.
+   ĐỒNG BỘ: giá trị màu phải khớp frontend/src/pages/admin/adminTheme.js
+   (antd cần giá trị JS thật, không đọc được var()).
+   ===================================================================== */
+
+:root[data-admin-theme] {
+  /* ---------- 1. PRIMITIVES ---------- */
+  --va-slate-25:#F8FAFC;  --va-slate-50:#F4F6FA;  --va-slate-100:#EEF1F6;
+  --va-slate-200:#E5E9F0; --va-slate-300:#CBD5E1; --va-slate-400:#94A3B8;
+  --va-slate-500:#64748B; --va-slate-600:#475569; --va-slate-700:#334155;
+  --va-slate-800:#1E293B; --va-slate-900:#0F172A; --va-slate-950:#0A0F1E;
+
+  --va-indigo-50:#EEF2FF;  --va-indigo-300:#A5B4FC; --va-indigo-500:#5B5FF0;
+  --va-indigo-600:#4F46E5; --va-indigo-700:#4338CA;
+
+  --va-green-50:#ECFDF3;  --va-green-600:#16A34A;  --va-green-700:#15803D; --va-green-300:#86EFAC;
+  --va-amber-50:#FFF7E6;  --va-amber-600:#D97706;  --va-amber-700:#B45309; --va-amber-300:#FCD34D;
+  --va-red-50:#FEF2F2;    --va-red-600:#DC2626;    --va-red-700:#B91C1C;   --va-red-300:#FCA5A5;
+  --va-sky-50:#F0F9FF;    --va-sky-600:#0284C7;    --va-sky-700:#0369A1;   --va-sky-300:#7DD3FC;
+
+  /* ---------- 2. SEMANTIC (LIGHT mặc định) ---------- */
+  color-scheme: light;
+
+  --va-bg-app:        var(--va-slate-50);
+  --va-bg-surface:    #FFFFFF;
+  --va-bg-surface-2:  var(--va-slate-25);   /* vùng phụ: header bảng, toolbar */
+  --va-bg-elevated:   #FFFFFF;              /* dropdown, popover */
+  --va-bg-header:     rgba(255, 255, 255, .82);
+
+  --va-border:        var(--va-slate-200);
+  --va-border-strong: var(--va-slate-300);
+
+  --va-text:          var(--va-slate-900);
+  --va-text-muted:    var(--va-slate-600);
+  --va-text-subtle:   #5B6B82;              /* ≥ 4.5:1 trên nền trắng */
+  --va-text-on-brand: #FFFFFF;
+
+  --va-brand:         var(--va-indigo-600);
+  --va-brand-hover:   var(--va-indigo-700);
+  --va-brand-soft:    var(--va-indigo-50);
+  --va-brand-text:    var(--va-indigo-600); /* link / chữ nhấn */
+
+  --va-success: var(--va-green-600); --va-success-soft: var(--va-green-50); --va-success-text: var(--va-green-700);
+  --va-warning: var(--va-amber-600); --va-warning-soft: var(--va-amber-50); --va-warning-text: var(--va-amber-700);
+  --va-danger:  var(--va-red-600);   --va-danger-soft:  var(--va-red-50);   --va-danger-text:  var(--va-red-700);
+  --va-info:    var(--va-sky-600);   --va-info-soft:    var(--va-sky-50);   --va-info-text:    var(--va-sky-700);
+
+  /* Màu nhấn trang trí cho icon (không dùng cho chữ thân bài) */
+  --va-orange: #EA580C; --va-purple: #7C3AED; --va-cyan: #0891B2; --va-pink: #DB2777;
+
+  --va-focus-ring: 0 0 0 3px rgba(79, 70, 229, .35);
+
+  /* Sider luôn tối ở cả hai theme để tạo điểm neo thương hiệu */
+  --va-sider-bg:         var(--va-slate-900);
+  --va-sider-border:     rgba(255, 255, 255, .08);
+  --va-sider-text:       #CBD5E1;
+  --va-sider-text-muted: #8A99B1;
+  --va-sider-hover-bg:   rgba(255, 255, 255, .06);
+  --va-sider-active-bg:  rgba(129, 140, 248, .18);
+  --va-sider-active-text:#FFFFFF;
+  --va-sider-accent:     #818CF8;
+
+  /* ---------- Hình khối / khoảng cách / chữ ---------- */
+  --va-radius-sm: 6px;
+  --va-radius-md: 10px;
+  --va-radius-lg: 14px;
+  --va-shadow-sm: 0 1px 2px rgba(15, 23, 42, .05);
+  --va-shadow-md: 0 4px 14px rgba(15, 23, 42, .08);
+  --va-shadow-lg: 0 12px 32px rgba(15, 23, 42, .14);
+
+  --va-space-1: 4px;  --va-space-2: 8px;  --va-space-3: 12px; --va-space-4: 16px;
+  --va-space-5: 20px; --va-space-6: 24px; --va-space-8: 32px;
+
+  --va-font: Inter, "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --va-fs-xs: 12px; --va-fs-sm: 13px; --va-fs-md: 14px; --va-fs-lg: 16px;
+  --va-fs-xl: 20px; --va-fs-2xl: 24px; --va-fs-3xl: 30px;
+
+  /* ---------- 3. COMPONENT ---------- */
+  --va-sider-w: 248px;
+  --va-sider-w-collapsed: 72px;
+  --va-header-h: 64px;
+  --va-content-max: 1440px;
+}
+
+/* ---------- DARK ---------- */
+:root[data-admin-theme="dark"] {
+  color-scheme: dark;
+
+  --va-bg-app:        #0B1120;
+  --va-bg-surface:    #111A2E;
+  --va-bg-surface-2:  #16213A;
+  --va-bg-elevated:   #1A2742;
+  --va-bg-header:     rgba(17, 26, 46, .82);
+
+  --va-border:        #26324D;
+  --va-border-strong: #34425F;
+
+  --va-text:          #E6EBF5;
+  --va-text-muted:    #B3BFD4;
+  --va-text-subtle:   #93A1BC;
+  --va-text-on-brand: #FFFFFF;
+
+  --va-brand:         var(--va-indigo-500);   /* chữ trắng trên nền này ≥ 4.5:1 */
+  --va-brand-hover:   #6D70F5;
+  --va-brand-soft:    rgba(129, 140, 248, .16);
+  --va-brand-text:    var(--va-indigo-300);
+
+  --va-success: #22C55E; --va-success-soft: rgba(34, 197, 94, .14); --va-success-text: var(--va-green-300);
+  --va-warning: #F59E0B; --va-warning-soft: rgba(245, 158, 11, .14); --va-warning-text: var(--va-amber-300);
+  --va-danger:  #EF4444; --va-danger-soft:  rgba(239, 68, 68, .14);  --va-danger-text:  var(--va-red-300);
+  --va-info:    #38BDF8; --va-info-soft:    rgba(56, 189, 248, .14); --va-info-text:    var(--va-sky-300);
+
+  --va-orange: #FB923C; --va-purple: #A78BFA; --va-cyan: #22D3EE; --va-pink: #F472B6;
+
+  --va-focus-ring: 0 0 0 3px rgba(165, 180, 252, .45);
+
+  --va-sider-bg:     var(--va-slate-950);
+
+  --va-shadow-sm: 0 1px 2px rgba(0, 0, 0, .35);
+  --va-shadow-md: 0 4px 14px rgba(0, 0, 0, .4);
+  --va-shadow-lg: 0 12px 32px rgba(0, 0, 0, .55);
+}

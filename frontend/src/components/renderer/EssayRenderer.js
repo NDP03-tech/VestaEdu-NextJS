@@ -195,7 +195,7 @@ const EssayRenderer = ({
       className={`essay-renderer ${isFullscreen ? "fullscreen-mode" : ""}`}
       style={{
         padding: isFullscreen ? 24 : 0,
-        background: isFullscreen ? "#fff" : "transparent",
+        background: isFullscreen ? "var(--surface-raised)" : "transparent",
         position: isFullscreen ? "fixed" : "relative",
         top: isFullscreen ? 0 : "auto",
         left: isFullscreen ? 0 : "auto",
@@ -211,7 +211,7 @@ const EssayRenderer = ({
         style={{ marginBottom: 16 }}
         title={
           <Space>
-            <FileTextOutlined style={{ fontSize: 18, color: "#1890ff" }} />
+            <FileTextOutlined style={{ fontSize: 18, color: "var(--brand-primary)" }} />
             <Text strong style={{ fontSize: 16 }}>
               Essay Question
             </Text>
@@ -229,7 +229,7 @@ const EssayRenderer = ({
             style={{
               fontSize: `${fontSize}px`,
               lineHeight: 1.8,
-              color: "#2c3e50",
+              color: "var(--text-primary)",
             }}
           >
             <ClozeTextRenderer
@@ -253,7 +253,7 @@ const EssayRenderer = ({
             style={{
               marginTop: 16,
               padding: 12,
-              background: "#f0f2f5",
+              background: "var(--surface-sunken)",
               borderRadius: 6,
             }}
           >
@@ -297,7 +297,7 @@ const EssayRenderer = ({
                 style={{
                   fontSize: 20,
                   color:
-                    getWordCountStatus() === "success" ? "#52c41a" : "#ff4d4f",
+                    getWordCountStatus() === "success" ? "var(--result-correct-text)" : "var(--result-wrong-text)",
                 }}
               >
                 {wordCount}
@@ -312,7 +312,7 @@ const EssayRenderer = ({
               <Text type="secondary" style={{ fontSize: 12, display: "block" }}>
                 Characters
               </Text>
-              <Text strong style={{ fontSize: 20, color: "#1890ff" }}>
+              <Text strong style={{ fontSize: 20, color: "var(--brand-primary)" }}>
                 {charCount}
               </Text>
             </div>
@@ -401,7 +401,7 @@ const EssayRenderer = ({
       <Card
         title={
           <Space>
-            <EditOutlined style={{ fontSize: 16, color: "#52c41a" }} />
+            <EditOutlined style={{ fontSize: 16, color: "var(--result-correct-text)" }} />
             <Text strong>Your Answer</Text>
           </Space>
         }
@@ -422,7 +422,7 @@ const EssayRenderer = ({
             lineHeight: 1.8,
             fontFamily:
               "'Source Sans Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-            background: editable ? "#fff" : "#f5f5f5",
+            background: editable ? "var(--surface-raised)" : "var(--surface-sunken)",
           }}
         />
 

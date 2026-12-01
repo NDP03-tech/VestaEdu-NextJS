@@ -201,8 +201,8 @@ const FindHighlightRenderer = ({
           style={{
             marginBottom: 16,
             borderRadius: 8,
-            backgroundColor: "#e6f7ff",
-            borderColor: "#91d5ff",
+            backgroundColor: "var(--brand-primary-soft)",
+            borderColor: "var(--brand-primary-soft)",
           }}
         />
       )}
@@ -215,7 +215,7 @@ const FindHighlightRenderer = ({
             marginBottom: 16,
             borderRadius: 12,
             boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
-            border: "1px solid #f0f0f0",
+            border: "1px solid var(--surface-sunken)",
           }}
         >
           <div
@@ -241,7 +241,7 @@ const FindHighlightRenderer = ({
                   style={{
                     fontSize: 20,
                     color:
-                      totalHighlights >= targetCount ? "#52c41a" : "#1890ff",
+                      totalHighlights >= targetCount ? "var(--result-correct-text)" : "var(--brand-primary)",
                   }}
                 >
                   {totalHighlights}
@@ -282,9 +282,9 @@ const FindHighlightRenderer = ({
                   disabled={!isSelecting}
                   style={{
                     background: isSelecting
-                      ? "linear-gradient(135deg, #667eea 0%, #764ba2 100%)"
+                      ? "linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-primary) 100%)"
                       : undefined,
-                    borderColor: isSelecting ? "#667eea" : undefined,
+                    borderColor: isSelecting ? "var(--brand-primary)" : undefined,
                   }}
                 >
                   Highlight
@@ -319,7 +319,7 @@ const FindHighlightRenderer = ({
         style={{
           borderRadius: 12,
           boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
-          border: "1px solid #f0f0f0",
+          border: "1px solid var(--surface-sunken)",
         }}
         bodyStyle={{ padding: 24 }}
       >
@@ -333,7 +333,7 @@ const FindHighlightRenderer = ({
             width: "100%",
             fontSize: 16,
             lineHeight: 2,
-            color: "#262626",
+            color: "var(--text-primary)",
             fontFamily:
               "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
             cursor: editable ? "text" : "default",
@@ -353,9 +353,9 @@ const FindHighlightRenderer = ({
                 data-index={index}
                 style={{
                   backgroundColor: isHighlighted
-                    ? "#fff566"
+                    ? "var(--q-flagged-bg)"
                     : isSelected
-                    ? "#bae7ff"
+                    ? "var(--brand-primary-soft)"
                     : "transparent",
                   display: "inline-block",
                   padding: isHighlighted || isSelected ? "2px 0" : "0",
@@ -363,7 +363,7 @@ const FindHighlightRenderer = ({
                   transition: "all 0.2s ease",
                   fontWeight: isHighlighted ? "500" : "normal",
                   boxShadow:
-                    isHighlighted && isSelected ? "0 0 0 2px #1890ff" : "none",
+                    isHighlighted && isSelected ? "0 0 0 2px var(--brand-primary)" : "none",
                 }}
               >
                 {chunk.text}
@@ -380,8 +380,8 @@ const FindHighlightRenderer = ({
           style={{
             marginTop: 16,
             borderRadius: 12,
-            background: "#f6ffed",
-            borderColor: "#b7eb8f",
+            background: "var(--result-correct-bg)",
+            borderColor: "var(--result-correct-border)",
           }}
         ></Card>
       )}
@@ -389,10 +389,10 @@ const FindHighlightRenderer = ({
   
       <style jsx>{`
         ::selection {
-          background-color: ${editable ? "#bae7ff" : "transparent"};
+          background-color: ${editable ? "var(--brand-primary-soft)" : "transparent"};
         }
         ::-moz-selection {
-          background-color: ${editable ? "#bae7ff" : "transparent"};
+          background-color: ${editable ? "var(--brand-primary-soft)" : "transparent"};
         }
       `}</style>
     </div>

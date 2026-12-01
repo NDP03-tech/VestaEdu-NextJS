@@ -252,7 +252,7 @@ const AdminEvent = () => {
       width: 60,
       align: "center",
       render: (_, __, index) => (
-        <Badge count={index + 1} style={{ backgroundColor: "#1890ff" }} />
+        <Badge count={index + 1} style={{ backgroundColor: "var(--va-brand)" }} />
       ),
     },
     {
@@ -281,23 +281,23 @@ const AdminEvent = () => {
       render: (_, record) => (
         <Space direction="vertical" size={4} style={{ width: "100%" }}>
           <Space>
-            <ClockCircleOutlined style={{ color: "#1890ff" }} />
+            <ClockCircleOutlined style={{ color: "var(--va-brand-text)" }} />
             <Text type="secondary">
               {record.time || record.startTime || "TBD"}
             </Text>
           </Space>
           <Space>
-            <EnvironmentOutlined style={{ color: "#52c41a" }} />
+            <EnvironmentOutlined style={{ color: "var(--va-success-text)" }} />
             <Text type="secondary">{record.location || "TBD"}</Text>
           </Space>
           <Space>
-            <TeamOutlined style={{ color: "#fa8c16" }} />
+            <TeamOutlined style={{ color: "var(--va-orange)" }} />
             <Text type="secondary">
               {record.organizer || record.host || "N/A"}
             </Text>
           </Space>
           <Space>
-            <DollarOutlined style={{ color: "#722ed1" }} />
+            <DollarOutlined style={{ color: "var(--va-purple)" }} />
             <Text type="secondary">{record.cost || "Free"}</Text>
           </Space>
         </Space>
@@ -325,7 +325,7 @@ const AdminEvent = () => {
             style={{
               width: 60,
               height: 60,
-              background: "#f0f0f0",
+              background: "var(--va-border)",
               borderRadius: 8,
               display: "flex",
               alignItems: "center",
@@ -393,7 +393,7 @@ const AdminEvent = () => {
   ];
 
   return (
-    <div style={{ padding: 24, background: "#f5f5f5", minHeight: "100vh" }}>
+    <div className="va-page">
       {/* Header */}
       <Card style={{ marginBottom: 24 }}>
         <Row justify="space-between" align="middle">
@@ -437,7 +437,7 @@ const AdminEvent = () => {
         <Col span={8}>
           <Card>
             <div style={{ textAlign: "center" }}>
-              <Title level={3} style={{ color: "#1890ff", margin: 0 }}>
+              <Title level={3} style={{ color: "var(--va-brand-text)", margin: 0 }}>
                 {events.length}
               </Title>
               <Text type="secondary">Total Events</Text>
@@ -447,7 +447,7 @@ const AdminEvent = () => {
         <Col span={8}>
           <Card>
             <div style={{ textAlign: "center" }}>
-              <Title level={3} style={{ color: "#52c41a", margin: 0 }}>
+              <Title level={3} style={{ color: "var(--va-success-text)", margin: 0 }}>
                 {filteredEvents.length}
               </Title>
               <Text type="secondary">Search Results</Text>
@@ -457,7 +457,7 @@ const AdminEvent = () => {
         <Col span={8}>
           <Card>
             <div style={{ textAlign: "center" }}>
-              <Title level={3} style={{ color: "#faad14", margin: 0 }}>
+              <Title level={3} style={{ color: "var(--va-warning-text)", margin: 0 }}>
                 {events.filter((e) => dayjs(e.date).isAfter(dayjs())).length}
               </Title>
               <Text type="secondary">Upcoming Events</Text>
@@ -808,33 +808,33 @@ const AdminEvent = () => {
               style={{ width: "100%", marginBottom: 16 }}
             >
               <Space>
-                <CalendarOutlined style={{ color: "#1890ff" }} />
+                <CalendarOutlined style={{ color: "var(--va-brand-text)" }} />
                 <Text strong>Date:</Text>
                 <Text>{dayjs(previewEvent.date).format("MMMM DD, YYYY")}</Text>
               </Space>
               <Space>
-                <ClockCircleOutlined style={{ color: "#52c41a" }} />
+                <ClockCircleOutlined style={{ color: "var(--va-success-text)" }} />
                 <Text strong>Time:</Text>
                 <Text>{previewEvent.time || previewEvent.startTime}</Text>
               </Space>
               <Space>
-                <EnvironmentOutlined style={{ color: "#fa8c16" }} />
+                <EnvironmentOutlined style={{ color: "var(--va-orange)" }} />
                 <Text strong>Location:</Text>
                 <Text>{previewEvent.location}</Text>
               </Space>
               <Space>
-                <TeamOutlined style={{ color: "#722ed1" }} />
+                <TeamOutlined style={{ color: "var(--va-purple)" }} />
                 <Text strong>Organizer:</Text>
                 <Text>{previewEvent.organizer || previewEvent.host}</Text>
               </Space>
               <Space>
-                <DollarOutlined style={{ color: "#13c2c2" }} />
+                <DollarOutlined style={{ color: "var(--va-cyan)" }} />
                 <Text strong>Cost:</Text>
                 <Text>{previewEvent.cost || "Free"}</Text>
               </Space>
               {previewEvent.phone && previewEvent.phone !== "N/A" && (
                 <Space>
-                  <PhoneOutlined style={{ color: "#eb2f96" }} />
+                  <PhoneOutlined style={{ color: "var(--va-pink)" }} />
                   <Text strong>Phone:</Text>
                   <Text>{previewEvent.phone}</Text>
                 </Space>

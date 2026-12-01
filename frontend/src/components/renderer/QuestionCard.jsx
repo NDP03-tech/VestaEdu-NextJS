@@ -15,10 +15,10 @@ export const QuestionCard = ({
   className = "",
 }) => {
   return (
-    <div className={`space-y-4 text-slate-800 ${className}`}>
+    <div className={className} style={{ display: "grid", gap: "var(--space-4)", color: "var(--text-primary)" }}>
       {/* Question Prompt / Header */}
       {question?.question_text && (
-        <div className="rounded-xl border-l-4 border-blue-500 bg-slate-50/80 p-5 shadow-sm">
+        <div className="ielts-instructions">
           <ClozeTextRenderer
             questionText={question.question_text}
             questionType={question.question_type || questionType}
@@ -38,7 +38,7 @@ export const QuestionCard = ({
       )}
 
       {/* Answer Options / Content area */}
-      <div className="space-y-3">{children}</div>
+      <div style={{ display: "grid", gap: "var(--space-3)" }}>{children}</div>
     </div>
   );
 };

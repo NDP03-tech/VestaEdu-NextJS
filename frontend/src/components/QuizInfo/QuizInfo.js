@@ -85,25 +85,25 @@ const FEEDBACK_TOGGLES = [
 
 const Field = ({ label, children }) => (
   <div className="flex flex-col gap-1.5">
-    <label className="text-sm font-medium text-slate-700">{label}</label>
+    <label className="text-sm font-medium text-[color:var(--va-text-muted)]">{label}</label>
     {children}
   </div>
 );
 
 const Group = ({ title, children, className = "" }) => (
   <div
-    className={`rounded-lg border border-slate-200 bg-slate-50/60 p-4 ${className}`}
+    className={`rounded-lg border border-[color:var(--va-border)] bg-[var(--va-bg-app)] p-4 ${className}`}
   >
     {title && (
-      <h4 className="mb-3 text-sm font-semibold text-slate-800">{title}</h4>
+      <h4 className="mb-3 text-sm font-semibold text-[color:var(--va-text)]">{title}</h4>
     )}
     {children}
   </div>
 );
 
 const ToggleRow = ({ label, checked, onChange }) => (
-  <div className="flex items-center justify-between gap-4 rounded-md bg-white px-3 py-2.5 ring-1 ring-slate-200">
-    <span className="text-sm text-slate-700">{label}</span>
+  <div className="flex items-center justify-between gap-4 rounded-md bg-[var(--va-bg-surface)] px-3 py-2.5 ring-1 ring-[color:var(--va-border-strong)]">
+    <span className="text-sm text-[color:var(--va-text-muted)]">{label}</span>
     <Switch size="small" checked={checked} onChange={onChange} />
   </div>
 );
@@ -116,27 +116,27 @@ const AccordionItem = ({
   onToggle,
   children,
 }) => (
-  <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+  <div className="overflow-hidden rounded-xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)]">
     <button
       type="button"
       onClick={onToggle}
       aria-expanded={open}
-      className="flex w-full cursor-pointer items-center justify-between gap-3 border-0 bg-transparent px-5 py-4 text-left transition-colors hover:bg-slate-50"
+      className="flex w-full cursor-pointer items-center justify-between gap-3 border-0 bg-transparent px-5 py-4 text-left transition-colors hover:bg-[var(--va-bg-app)]"
     >
       <span className="flex items-center gap-3">
         <span className={`text-lg ${iconClass}`}>{icon}</span>
-        <span className="text-[15px] font-semibold text-slate-900">
+        <span className="text-[15px] font-semibold text-[color:var(--va-text)]">
           {title}
         </span>
       </span>
       <DownOutlined
-        className={`text-xs text-slate-400 transition-transform duration-200 ${
+        className={`text-xs text-[color:var(--va-text-subtle)] transition-transform duration-200 ${
           open ? "rotate-180" : ""
         }`}
       />
     </button>
     {open && (
-      <div className="border-t border-slate-200 px-5 py-5">{children}</div>
+      <div className="border-t border-[color:var(--va-border)] px-5 py-5">{children}</div>
     )}
   </div>
 );
@@ -263,16 +263,16 @@ const QuizInfo = ({ onQuizInfoChange, quizId, quizInfo = {} }) => {
     <div className="w-full space-y-5">
       {/* Header */}
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
+        <h2 className="text-2xl font-semibold tracking-tight text-[color:var(--va-text)]">
           Quiz settings
         </h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-[color:var(--va-text-subtle)]">
           Configure your quiz settings and options.
         </p>
       </header>
 
       {/* Basic info */}
-      <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="space-y-4 rounded-xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] p-5 shadow-sm">
         <Field label="Quiz title">
           <Input
             size="large"
@@ -325,7 +325,7 @@ const QuizInfo = ({ onQuizInfoChange, quizId, quizInfo = {} }) => {
         {/* 1. Display & order */}
         <AccordionItem
           icon={<FilterOutlined />}
-          iconClass="text-blue-500"
+          iconClass="text-[color:var(--va-brand-text)]"
           title="Display & order"
           open={activePanels.includes("1")}
           onToggle={() => togglePanel("1")}
@@ -420,7 +420,7 @@ const QuizInfo = ({ onQuizInfoChange, quizId, quizInfo = {} }) => {
         {/* 2. Feedback & messages */}
         <AccordionItem
           icon={<MessageOutlined />}
-          iconClass="text-emerald-500"
+          iconClass="text-[color:var(--va-success)]"
           title="Feedback & messages"
           open={activePanels.includes("2")}
           onToggle={() => togglePanel("2")}
@@ -461,7 +461,7 @@ const QuizInfo = ({ onQuizInfoChange, quizId, quizInfo = {} }) => {
         {/* 3. Visibility */}
         <AccordionItem
           icon={<EyeOutlined />}
-          iconClass="text-amber-500"
+          iconClass="text-[color:var(--va-warning)]"
           title="Visibility"
           open={activePanels.includes("3")}
           onToggle={() => togglePanel("3")}
@@ -503,10 +503,10 @@ const QuizInfo = ({ onQuizInfoChange, quizId, quizInfo = {} }) => {
                     return (
                       <label
                         key={cls.id}
-                        className={`flex cursor-pointer items-center gap-3 rounded-md border bg-white px-3 py-2.5 text-sm transition-colors ${
+                        className={`flex cursor-pointer items-center gap-3 rounded-md border bg-[var(--va-bg-surface)] px-3 py-2.5 text-sm transition-colors ${
                           checked
-                            ? "border-blue-500 text-blue-600"
-                            : "border-slate-200 text-slate-700 hover:border-slate-300"
+                            ? "border-[color:var(--va-brand)] text-[color:var(--va-brand-text)]"
+                            : "border-[color:var(--va-border)] text-[color:var(--va-text-muted)] hover:border-[color:var(--va-border-strong)]"
                         }`}
                       >
                         <Checkbox

@@ -318,7 +318,7 @@ const ClassDetail = () => {
           <Avatar
             size={40}
             style={{
-              backgroundColor: "#1890ff",
+              backgroundColor: "var(--va-brand)",
               fontSize: 16,
               fontWeight: "bold",
             }}
@@ -349,7 +349,7 @@ const ClassDetail = () => {
         <Space direction="vertical" size={2}>
           {record.studentPhone && (
             <Text style={{ fontSize: 13 }}>
-              <PhoneOutlined style={{ color: "#52c41a", marginRight: 4 }} />
+              <PhoneOutlined style={{ color: "var(--va-success-text)", marginRight: 4 }} />
               {record.studentPhone}
             </Text>
           )}
@@ -408,7 +408,7 @@ const ClassDetail = () => {
   ];
 
   return (
-    <div style={{ padding: 24, background: "#f5f5f5", minHeight: "100vh" }}>
+    <div className="va-page">
       {/* Header */}
       <Card style={{ marginBottom: 24 }}>
         <Row justify="space-between" align="middle">
@@ -451,7 +451,7 @@ const ClassDetail = () => {
               title="Total Students"
               value={students.length}
               prefix={<TeamOutlined />}
-              valueStyle={{ color: "#1890ff", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-brand-text)", fontSize: 28 }}
             />
           </Card>
         </Col>
@@ -461,7 +461,7 @@ const ClassDetail = () => {
               title="Selected"
               value={selectedIds.length}
               prefix={<UserOutlined />}
-              valueStyle={{ color: "#52c41a", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-success-text)", fontSize: 28 }}
             />
           </Card>
         </Col>
@@ -471,7 +471,7 @@ const ClassDetail = () => {
               title="Available to Add"
               value={allUsers.length}
               prefix={<UserAddOutlined />}
-              valueStyle={{ color: "#faad14", fontSize: 28 }}
+              valueStyle={{ color: "var(--va-warning-text)", fontSize: 28 }}
             />
           </Card>
         </Col>
@@ -522,7 +522,7 @@ const ClassDetail = () => {
       <Card
         title={
           <Space>
-            <TeamOutlined style={{ fontSize: 18, color: "#1890ff" }} />
+            <TeamOutlined style={{ fontSize: 18, color: "var(--va-brand-text)" }} />
             <Text strong style={{ fontSize: 16 }}>
               Students in Class
             </Text>
@@ -655,7 +655,7 @@ const ClassDetail = () => {
               style={{
                 marginBottom: 16,
                 padding: "12px",
-                background: "#f0f2f5",
+                background: "var(--va-bg-surface-2)",
                 borderRadius: 8,
               }}
             >
@@ -687,11 +687,11 @@ const ClassDetail = () => {
                     style={{
                       cursor: "pointer",
                       background: selectedToAdd.includes(user.id)
-                        ? "#e6f7ff"
-                        : "#fff",
+                        ? "var(--va-brand-soft)"
+                        : "var(--va-bg-surface)",
                       border: selectedToAdd.includes(user.id)
-                        ? "2px solid #1890ff"
-                        : "1px solid #f0f0f0",
+                        ? "2px solid var(--va-brand)"
+                        : "1px solid var(--va-border)",
                     }}
                     onClick={() => {
                       setSelectedToAdd((prev) =>
@@ -713,7 +713,7 @@ const ClassDetail = () => {
                           );
                         }}
                       />
-                      <Avatar style={{ backgroundColor: "#1890ff" }}>
+                      <Avatar style={{ backgroundColor: "var(--va-brand)" }}>
                         {getInitials(user.firstName, user.lastName)}
                       </Avatar>
                       <div>

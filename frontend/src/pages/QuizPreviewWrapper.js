@@ -6,7 +6,7 @@ import questionService from "../services/questionService";
 import QuizStartScreen from "../components/QuizUI/QuizStartScreen";
 import QuizRunner from "../components/QuizUI/QuizRunner";
 import QuizSubmitScreen from "../components/QuizUI/QuizSubmitScreen";
-import { Button } from "antd";
+import { useExamPreferences } from "../components/QuizUI/ExamChrome";
 import config from '../config';
 import { createAttemptAutosave } from "../services/attemptAutosave";
 
@@ -25,6 +25,8 @@ const QuizPreviewWrapper = () => {
   const [scoreAfterSubmit, setScoreAfterSubmit] = useState(null);
   const [canRetry, setCanRetry] = useState(false); // ✅ thêm state mới
   const [autosaveStatus, setAutosaveStatus] = useState("idle");
+  const examPrefs = useExamPreferences();
+  const examTheme = examPrefs.theme === "light" ? undefined : examPrefs.theme;
   const autosaver = useRef(null);
   if (!autosaver.current) {
     autosaver.current = createAttemptAutosave({
@@ -342,11 +344,15 @@ const QuizPreviewWrapper = () => {
   // Render branch: loading
   // -------------------------
   if (!quiz)
-    return <div className="text-center mt-10">⏳ Đang tải quiz...</div>;
+    return (
+      <div className="ielts-exam ielts-center" role="status">
+        ⏳ Đang tải quiz...
+      </div>
+    );
 
   if (quiz.visibleTo === "just_me") {
     return (
-      <div className="text-center mt-10">
+      <div className="ielts-exam ielts-center">
         🚫 Bài quiz này không khả dụng với bạn.
       </div>
     );
@@ -398,7 +404,7 @@ const QuizPreviewWrapper = () => {
   // ✅ Hiển thị kết quả + nút làm lại (nếu score < 90)
   if (hasSubmitted && ui.showCompletionInput) {
     return (
-      <div className="text-center mt-6">
+      <>
         <QuizSubmitScreen
           message={ui.quizCompleteMessage}
           hasSubmitted={hasSubmitted}
@@ -407,11 +413,11 @@ const QuizPreviewWrapper = () => {
           answers={answers}
           scoreAfterSubmit={scoreAfterSubmit}
           correctAnswers={(result?.result || result)?.correctAnswers || []}
-        />
+        >
         {canRetry && (
-          <Button
-            type="primary"
-            className="mt-4"
+          <button
+            type="button"
+            className="ielts-btn ielts-btn--primary ielts-btn--lg"
             onClick={async () => {
               const token = localStorage.getItem("token");
               const startRes = await fetch(`${config.API_URL}/api/results/start/${quizId}`, {
@@ -433,16 +439,17 @@ const QuizPreviewWrapper = () => {
             }}
           >
             🔁 Làm lại quiz
-          </Button>
+          </button>
         )}
-      </div>
+        </QuizSubmitScreen>
+      </>
     );
   }
 
   return (
     <div>
       {autosaveStatus !== "idle" && (
-        <p role="status" aria-live="polite">
+        <p role="status" aria-live="polite" className="ielts-exam ielts-autosave" data-theme={examTheme} data-status={autosaveStatus}>
           {autosaveStatus === "pending" && "Saving answers shortly..."}
           {autosaveStatus === "saving" && "Saving answers..."}
           {autosaveStatus === "saved" && "Answers saved"}

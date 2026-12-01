@@ -1,11 +1,13 @@
 /* =====================================================================
    IELTS TOKENS v2  →  src/styles/ielts-tokens.css
+   PHẠM VI: toàn bộ token nằm dưới .ielts-exam (khu làm bài/preview).
+   Không dùng :root để landing page và khu admin không bị ảnh hưởng.
    Kiến trúc 3 tầng:  1) Primitive (thang màu thô)  2) Semantic (vai trò)
                       3) Component (exam states)
    Quy tắc: component/utility CHỈ được dùng tầng 2 và 3, không dùng primitive.
    ===================================================================== */
 
-:root {
+.ielts-exam {
   color-scheme: light;
 
   /* ---------- 1. PRIMITIVES ---------- */
@@ -159,13 +161,13 @@
 }
 
 @media (pointer: coarse) {
-  :root { --pill-size: 44px; }       /* tablet/phone: đủ vùng chạm */
+  .ielts-exam { --pill-size: 44px; }       /* tablet/phone: đủ vùng chạm */
 }
 
 /* =====================================================================
    DARK MODE (đầy đủ: mọi token đã đổi ở light đều có cặp tương ứng)
    ===================================================================== */
-[data-theme="dark"] {
+.ielts-exam[data-theme="dark"] {
   color-scheme: dark;
 
   --surface-page:#0B0F19; --surface-passage:#111827; --surface-question:#161F33;
@@ -216,7 +218,7 @@
 /* =====================================================================
    HIGH CONTRAST (IELTS thi máy cho đổi tương phản: người thị lực yếu / lọa sắc)
    ===================================================================== */
-[data-theme="contrast-yellow-on-black"] {
+.ielts-exam[data-theme="contrast-yellow-on-black"] {
   color-scheme: dark;
   --surface-page:#000; --surface-passage:#000; --surface-question:#000; --surface-header:#000;
   --surface-raised:#0A0A0A; --surface-sunken:#0A0A0A;
@@ -230,12 +232,8 @@
   --highlight-text:#000;
 }
 
-/* Tự theo hệ điều hành khi người dùng chưa chọn */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) { /* dùng JS set data-theme từ lần đầu để tránh nhân đôi khối token */ }
-}
 
 /* Giảm chuyển động theo cài đặt hệ thống */
 @media (prefers-reduced-motion: reduce) {
-  :root { --duration-fast:0ms; --duration-base:0ms; --duration-slow:0ms; }
+  .ielts-exam { --duration-fast:0ms; --duration-base:0ms; --duration-slow:0ms; }
 }

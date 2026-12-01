@@ -3,9 +3,10 @@
    ===================================================================== */
 
 /* ---------- Base ---------- */
-body { background: var(--surface-page); color: var(--text-primary); font-family: var(--font-ui); }
-::selection { background: var(--selection-bg); }
-:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+/* Mọi rule nền tảng đều scope trong .ielts-exam (KHÔNG đụng body toàn cục) */
+.ielts-exam { background: var(--surface-page); color: var(--text-primary); font-family: var(--font-ui); }
+.ielts-exam ::selection { background: var(--selection-bg); }
+.ielts-exam :focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
 .tabular { font-variant-numeric: tabular-nums; }
 
 /* ---------- 1. Split layout ---------- */
@@ -237,7 +238,7 @@ body { background: var(--surface-page); color: var(--text-primary); font-family:
 /* ---------- 14. A11y helpers & print ---------- */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media print {
-  :root { --surface-passage:#fff; --surface-question:#fff; }
+  .ielts-exam { --surface-passage:#fff; --surface-question:#fff; }
   .ielts-header, .ielts-footer, .ielts-divider-handle { display: none; }
   .ielts-split-layout { display: block; height: auto; }
   .ielts-pane { height: auto; overflow: visible; }

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Card, Col, Row, Button, Typography, message } from 'antd';
+import { Col, Row, Button, message } from 'antd';
 import {
   FileAddOutlined,
   FileTextOutlined,
@@ -13,7 +13,6 @@ import DashboardStatCard from './DashboardStatCard';
 import RegistrationTableTabs from './RegistrationTableTabs';
 import apiClient from '../../services/apiClient';
 import { unwrapApiData } from '../../utils/apiResponse';
-const { Title, Paragraph } = Typography;
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -81,78 +80,67 @@ const Dashboard = () => {
   ];
 
   return (
-    <div style={{ padding: 24 }}>
-      <Title level={4} style={{ marginBottom: 20 }}>
-        Quick Actions
-      </Title>
-
-      <Row gutter={[16, 16]}>
-        {actions.map((item, index) => (
-          <Col xs={24} sm={12} md={8} lg={6} key={index}>
-            <Card
-              hoverable
-              variant="outlined"
-              style={{
-                height: '100%',
-                borderRadius: 10,
-                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)',
-              }}
-              actions={[
-                <Button
-                  type="primary"
-                  icon={item.icon}
-                  style={{ fontSize: 12, height: 32, padding: '0 12px' }}
-                  onClick={item.onClick}
-                >
+    <div className="va-page">
+      <section aria-labelledby="va-quick-actions">
+        <h2 id="va-quick-actions" className="va-section-title">
+          Quick Actions
+        </h2>
+        <Row gutter={[16, 16]}>
+          {actions.map((item) => (
+            <Col xs={24} sm={12} md={8} lg={6} key={item.title}>
+              <div className="va-card va-action">
+                <div className="va-chip-icon" aria-hidden="true">
+                  {item.icon}
+                </div>
+                <h3 className="va-action__title">{item.title}</h3>
+                <p className="va-action__desc">{item.description}</p>
+                <Button type="primary" icon={item.icon} onClick={item.onClick}>
                   {item.title}
-                </Button>,
-              ]}
-            >
-              <Title level={5}>{item.title}</Title>
-              <Paragraph type="secondary" style={{ minHeight: 48 }}>
-                {item.description}
-              </Paragraph>
-            </Card>
+                </Button>
+              </div>
+            </Col>
+          ))}
+        </Row>
+      </section>
+
+      <section aria-labelledby="va-quick-stats">
+        <h2 id="va-quick-stats" className="va-section-title">
+          Quick Stats
+        </h2>
+        <Row gutter={[16, 16]}>
+          <Col xs={24} sm={12} md={8}>
+            <DashboardStatCard
+              title="Quizzes Passed Today"
+              value={stats.passedToday}
+              icon={<CheckCircleOutlined />}
+              tone="success"
+            />
           </Col>
-        ))}
-      </Row>
+          <Col xs={24} sm={12} md={8}>
+            <DashboardStatCard
+              title="Total Users"
+              value={stats.totalUsers}
+              icon={<UserOutlined />}
+              tone="brand"
+            />
+          </Col>
+          <Col xs={24} sm={12} md={8}>
+            <DashboardStatCard
+              title="Total Quizzes"
+              value={stats.totalQuizzes}
+              icon={<BookOutlined />}
+              tone="warning"
+            />
+          </Col>
+        </Row>
+      </section>
 
-      <Title level={4} style={{ margin: '40px 0 24px' }}>
-        Quick Stats
-      </Title>
-
-      <Row gutter={[16, 16]}>
-        <Col xs={24} sm={12} md={8}>
-          <DashboardStatCard
-            title="Quizzes Passed Today"
-            value={stats.passedToday}
-            icon={<CheckCircleOutlined />}
-            background="#52c41a"
-          />
-        </Col>
-        <Col xs={24} sm={12} md={8}>
-          <DashboardStatCard
-            title="Total Users"
-            value={stats.totalUsers}
-            icon={<UserOutlined />}
-            background="#1890ff"
-          />
-        </Col>
-        <Col xs={24} sm={12} md={8}>
-          <DashboardStatCard
-            title="Total Quizzes"
-            value={stats.totalQuizzes}
-            icon={<BookOutlined />}
-            background="#fa8c16"
-          />
-        </Col>
-      </Row>
-
-      <Title level={4} style={{ margin: '40px 0 16px' }}>
-  Recent Registrations
-</Title>
-
-<RegistrationTableTabs />
+      <section aria-labelledby="va-recent">
+        <h2 id="va-recent" className="va-section-title">
+          Recent Registrations
+        </h2>
+        <RegistrationTableTabs />
+      </section>
     </div>
   );
 };
