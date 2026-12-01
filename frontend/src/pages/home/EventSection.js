@@ -35,18 +35,22 @@ const Event = () => {
 
     useEffect(() => {
         const fetchEvents = async () => {
+            if (USE_HOME_MOCK_DATA) {
+                setEvents(HOME_MOCK_DATA.events);
+                return;
+            }
             try {
                 const response = await axios.get(`${config.API_URL}/api/events`);
                 
                 // Đảm bảo dữ liệu là mảng
                 if (Array.isArray(response.data)) {
-                    setEvents(response.data);
+                    setEvents(response.data.length ? response.data : HOME_MOCK_DATA.events);
                 } else {
-                    setEvents([]);
+                    setEvents(HOME_MOCK_DATA.events);
                 }
             } catch (error) {
                 console.error('Failed to fetch events:', error);
-                setEvents([]); // fallback để tránh lỗi render
+                setEvents(HOME_MOCK_DATA.events);
             }
         };
 
