@@ -298,7 +298,7 @@ const SpeakingRenderer = ({
           }
 
           .question-card {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-primary) 100%);
             border-radius: 16px;
             padding: 24px;
             margin-bottom: 24px;
@@ -328,7 +328,7 @@ const SpeakingRenderer = ({
             align-items: center;
             gap: 12px;
             padding: 16px;
-            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            background: linear-gradient(135deg, var(--result-wrong-text) 0%, var(--result-wrong-text) 100%);
             border-radius: 12px;
             color: white;
             animation: pulse 2s ease-in-out infinite;
@@ -353,7 +353,7 @@ const SpeakingRenderer = ({
           }
 
           .media-player {
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            background: linear-gradient(135deg, var(--surface-sunken) 0%, var(--surface-sunken) 100%);
             border-radius: 16px;
             padding: 24px;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
@@ -370,7 +370,7 @@ const SpeakingRenderer = ({
             width: 56px;
             height: 56px;
             border-radius: 50%;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-primary) 100%);
             border: none;
             color: white;
             display: flex;
@@ -398,7 +398,7 @@ const SpeakingRenderer = ({
 
           .progress-fill {
             height: 100%;
-            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(90deg, var(--brand-primary) 0%, var(--brand-primary) 100%);
             border-radius: 4px;
             transition: width 0.1s ease;
           }
@@ -406,7 +406,7 @@ const SpeakingRenderer = ({
           .time-display {
             font-size: 14px;
             font-weight: 600;
-            color: #4a5568;
+            color: var(--text-secondary);
             min-width: 80px;
             text-align: center;
           }
@@ -467,7 +467,7 @@ const SpeakingRenderer = ({
                 size="large"
                 style={{
                   background:
-                    "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+                    "linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-primary) 100%)",
                   border: "none",
                   borderRadius: "10px",
                   height: "48px",
@@ -565,7 +565,7 @@ const SpeakingRenderer = ({
                     width: "100%",
                     maxHeight: "480px",
                     borderRadius: "12px",
-                    backgroundColor: "#000",
+                    backgroundColor: "var(--text-primary)",
                   }}
                   onTimeUpdate={handleTimeUpdate}
                   onEnded={handleMediaEnded}

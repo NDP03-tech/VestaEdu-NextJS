@@ -72,10 +72,10 @@ const ClozeTextRenderer = ({
     if (!showCorrectAnswer) return {};
     const status = answerStatus?.[key];
     if (status === true) {
-      return { backgroundColor: "#f6ffed", borderColor: "#52c41a", color: "#274fee" };
+      return { backgroundColor: "var(--result-correct-bg)", borderColor: "var(--result-correct-text)", color: "var(--brand-primary)" };
     }
     if (status === false) {
-      return { backgroundColor: "#fff2f0", borderColor: "#ff4d4f", color: "#cf1322" };
+      return { backgroundColor: "var(--result-wrong-bg)", borderColor: "var(--result-wrong-text)", color: "var(--result-wrong-text)" };
     }
     return {};
   };
@@ -210,8 +210,8 @@ const ClozeTextRenderer = ({
                       padding: "4px 28px 4px 10px",
                       fontSize: `${fontSize}px`,
                       borderRadius: 6,
-                      border: "2px solid #d9d9d9",
-                      backgroundColor: !editable ? "#f5f5f5" : "#fff",
+                      border: "2px solid var(--border-subtle)",
+                      backgroundColor: !editable ? "var(--surface-sunken)" : "var(--surface-raised)",
                       cursor: !editable ? "not-allowed" : "pointer",
                       ...getStatusStyle(key),
                     }}
@@ -233,7 +233,7 @@ const ClozeTextRenderer = ({
                       <span
                         style={{
                           marginLeft: 4,
-                          color: "#52c41a",
+                          color: "var(--result-correct-text)",
                           fontWeight: 600,
                           fontSize: 13,
                         }}
@@ -267,9 +267,9 @@ const ClozeTextRenderer = ({
                         fontSize: `${fontSize}px`,
                         borderRadius: 6,
                         border: hintData
-                          ? "2px solid #faad14"
-                          : "2px solid #d9d9d9",
-                        backgroundColor: !editable ? "#f5f5f5" : "#fff",
+                          ? "2px solid var(--result-unanswered-text)"
+                          : "2px solid var(--border-subtle)",
+                        backgroundColor: !editable ? "var(--surface-sunken)" : "var(--surface-raised)",
                         cursor: !editable ? "not-allowed" : "text",
                         ...getStatusStyle(key),
                       }}
@@ -284,7 +284,7 @@ const ClozeTextRenderer = ({
                       <span
                         style={{
                           marginLeft: 4,
-                          color: "#52c41a",
+                          color: "var(--result-correct-text)",
                           fontWeight: 600,
                           fontSize: 13,
                         }}
@@ -316,8 +316,8 @@ const ClozeTextRenderer = ({
                       padding: "4px 10px",
                       fontSize: `${fontSize}px`,
                       borderRadius: 6,
-                      border: "2px solid #d9d9d9",
-                      backgroundColor: !editable ? "#f5f5f5" : "#fff",
+                      border: "2px solid var(--border-subtle)",
+                      backgroundColor: !editable ? "var(--surface-sunken)" : "var(--surface-raised)",
                       cursor: !editable ? "not-allowed" : "text",
                       ...getStatusStyle(key),
                     }}
@@ -331,7 +331,7 @@ const ClozeTextRenderer = ({
                       <span
                         style={{
                           marginLeft: 4,
-                          color: "#52c41a",
+                          color: "var(--result-correct-text)",
                           fontWeight: 600,
                           fontSize: 13,
                         }}

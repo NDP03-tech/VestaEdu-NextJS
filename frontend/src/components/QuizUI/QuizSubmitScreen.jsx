@@ -1,5 +1,8 @@
 import React from "react";
-import { Card, CardBody } from "../ui/Card";
+import { useExamPreferences } from "./ExamChrome";
+import "../../styles/ielts-tokens.css";
+import "../../styles/ielts-utilities.css";
+import "../../styles/exam-shell.css";
 
 const displayAnswer = (value) => {
   if (value === null || value === undefined || value === "") return "—";
@@ -7,94 +10,65 @@ const displayAnswer = (value) => {
   return JSON.stringify(value);
 };
 
-const QuizSubmitScreen = ({ score, message, reviewAnswers = [] }) => {
+const QuizSubmitScreen = ({ score, message, reviewAnswers = [], children }) => {
+  const prefs = useExamPreferences();
   return (
-    <div className="min-h-[70vh] flex items-center justify-center p-4">
-      <Card className="w-full max-w-xl border-slate-200/80 shadow-2xl rounded-2xl overflow-hidden text-center animate-fade-in">
-        {/* Success Icon Badge */}
-        <div className="bg-gradient-to-b from-emerald-50 to-white px-8 pt-10 pb-4">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 shadow-inner">
-            <svg
-              className="h-10 w-10 animate-bounce"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <polyline
-                strokeWidth={3}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                points="20 6 9 17 4 12"
-              />
+    <div
+      className="ielts-exam ielts-center"
+      data-theme={prefs.theme === "light" ? undefined : prefs.theme}
+      data-textsize={prefs.textSize}
+    >
+      <div className="ielts-intro" style={{ maxWidth: "38rem", textAlign: "center" }}>
+        <div className="ielts-intro__head">
+          <div className="ielts-intro__icon" aria-hidden="true" style={{ background: "var(--result-correct-bg)", color: "var(--result-correct-text)" }}>
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+              <polyline strokeLinecap="round" strokeLinejoin="round" points="20 6 9 17 4 12" />
             </svg>
           </div>
-          <h2 className="mt-5 text-2xl font-extrabold text-slate-800">
-            Nộp bài thành công!
-          </h2>
-          <p className="text-sm text-slate-500 mt-1">
-            Bạn đã hoàn thành bài kiểm tra
-          </p>
+          <h2 className="ielts-intro__title">Nộp bài thành công!</h2>
+          <p className="ielts-intro__sub">Bạn đã hoàn thành bài kiểm tra</p>
         </div>
 
-        <CardBody className="p-8 pt-2">
-          {/* Score Badge */}
+        <div className="ielts-intro__body">
           {score !== null && score !== undefined && (
-            <div className="my-6 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 p-6 text-white shadow-lg shadow-emerald-500/20">
-              <span className="text-xs uppercase tracking-widest text-emerald-100 font-semibold block mb-1">
-                Điểm số của bạn
-              </span>
-              <span className="text-4xl font-black tracking-tight">
-                {score}%
-              </span>
+            <div className="ielts-score-card">
+              <span className="ielts-score-card__label">Điểm số của bạn</span>
+              <span className="ielts-score-card__value">{score}%</span>
             </div>
           )}
 
-          {/* Feedback message */}
           {message && (
-            <div className="rounded-xl bg-slate-50 border border-slate-100 p-4 text-sm text-slate-600 leading-relaxed text-center">
+            <div className="ielts-instructions" style={{ textAlign: "center" }}>
               <div dangerouslySetInnerHTML={{ __html: message }} />
             </div>
           )}
 
           {reviewAnswers.length > 0 && (
-            <section className="mt-6 space-y-4 text-left" aria-label="Answer review">
-              <h3 className="text-lg font-semibold text-slate-800">
-                Answer review
-              </h3>
+            <section className="ielts-review" aria-label="Answer review">
+              <h3 style={{ margin: 0, fontSize: "var(--text-lg)" }}>Answer review</h3>
               {reviewAnswers.map((item) => (
-                <article
-                  key={item.questionId}
-                  className="rounded-xl border border-slate-200 bg-white p-4"
-                >
-                  <h4 className="font-semibold text-slate-800">
+                <article key={item.questionId} className="ielts-review__item">
+                  <h4 className="ielts-review__q">
                     {item.questionText || `Question ${item.questionId}`}
                   </h4>
-                  <p className="mt-2 text-sm text-slate-600">
-                    Your answer: {displayAnswer(item.answer)}
-                  </p>
+                  <p className="ielts-review__line">Your answer: {displayAnswer(item.answer)}</p>
                   {item.requiresManualGrading ? (
-                    <p className="mt-1 text-sm text-slate-600">
-                      Awaiting manual grading.
-                    </p>
+                    <p className="ielts-review__line">Awaiting manual grading.</p>
                   ) : item.breakdown?.map((part, index) => (
-                    <p
-                      key={`${item.questionId}-${index}`}
-                      className="mt-1 text-sm text-slate-600"
-                    >
+                    <p key={`${item.questionId}-${index}`} className="ielts-review__line">
                       Correct answer: {displayAnswer(part.correctAnswer)}
                     </p>
                   ))}
                   {item.explanation && (
-                    <p className="mt-2 text-sm text-slate-600">
-                      Explanation: {item.explanation}
-                    </p>
+                    <p className="ielts-review__line">Explanation: {item.explanation}</p>
                   )}
                 </article>
               ))}
             </section>
           )}
-        </CardBody>
-      </Card>
+          {children && <div className="ielts-intro__cta">{children}</div>}
+        </div>
+      </div>
     </div>
   );
 };

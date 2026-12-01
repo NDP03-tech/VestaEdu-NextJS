@@ -1,9 +1,15 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import QuestionRenderer from "../QuestionRenderer";
-import { Button } from "../ui/Button";
-import { Card, CardBody, CardHeader } from "../ui/Card";
-import { Badge } from "../ui/Badge";
 import { prepareShuffledQuestions } from "./quizShuffle";
+import {
+  ExamHeader,
+  ExamNavigator,
+  ConfirmSubmitModal,
+  useExamPreferences,
+} from "./ExamChrome";
+import "../../styles/ielts-tokens.css";
+import "../../styles/ielts-utilities.css";
+import "../../styles/exam-shell.css";
 
 const EMPTY_ATTEMPT_STATE = Object.freeze({});
 const AUTO_SUBMIT_RETRY_DELAY = 3000;
@@ -18,6 +24,14 @@ const getRemainingSeconds = (deadline, serverNow, timeLimit, elapsed) => {
   }
   const remaining = Number(timeLimit) * 60 - elapsed;
   return Number.isFinite(remaining) ? Math.max(0, Math.ceil(remaining)) : 0;
+};
+
+const hasValue = (v) => {
+  if (v == null) return false;
+  if (typeof v === "string") return v.trim() !== "";
+  if (Array.isArray(v)) return v.length > 0;
+  if (typeof v === "object") return Object.values(v).some(hasValue);
+  return true;
 };
 
 const QuizRunner = ({
@@ -59,6 +73,9 @@ const QuizRunner = ({
     onSubmitRef.current = onSubmit;
   }, [onSubmit]);
   const [frozenAnswers, setFrozenAnswers] = useState(null);
+  const prefs = useExamPreferences();
+  const [localAnswers, setLocalAnswers] = useState({});
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const showQuestionNumbers = uiSettings.showQuestionNumbers ?? true;
   const displayedQuestions = useMemo(
     () => prepareShuffledQuestions(questions, uiSettings.shuffle, resultId),
@@ -222,7 +239,6 @@ const QuizRunner = ({
     return `${m}:${s}`;
   };
 
-  const isLowTime = timeLimit && secondsLeft <= 60;
 
   const getAttemptState = (
     questionIndex = currentIndex,
@@ -255,15 +271,15 @@ const QuizRunner = ({
       (id) => String(id) === String(questionId),
     );
     return (
-      <Button
-        variant="outline"
-        size="sm"
+      <button
+        type="button"
+        className="ielts-btn"
         aria-label={isFlagged ? "Unmark question for review" : "Mark question for review"}
         aria-pressed={isFlagged}
         onClick={() => toggleFlaggedQuestion(questionId)}
       >
         {isFlagged ? "Marked for review" : "Mark for review"}
-      </Button>
+      </button>
     );
   };
 
@@ -327,203 +343,184 @@ const QuizRunner = ({
 
   const shouldShowOnePerPage = onePerPage && displayedQuestions.length > 1;
 
-  return (
-    <div className="min-h-screen bg-slate-50/60 pb-16">
-      {/* ── Sticky Top Bar: Title & Timer ── */}
-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
-        <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-4">
-          <div className="flex-1 truncate">
-            {headerText ? (
-              <h1
-                className="text-base sm:text-lg font-bold text-slate-800 truncate"
-                dangerouslySetInnerHTML={{ __html: headerText }}
-              />
-            ) : (
-              <span className="text-base font-bold text-slate-800">Bài kiểm tra</span>
-            )}
-          </div>
+  const isAnswered = (q) =>
+    hasValue(localAnswers[q.id] !== undefined ? localAnswers[q.id] : normalizedAnswers?.[q.id]);
+  const isFlaggedId = (id) =>
+    flaggedQuestionIds.some((f) => String(f) === String(id));
+  const total = displayedQuestions.length;
+  const answeredCount = displayedQuestions.filter(isAnswered).length;
+  const progressPct = total
+    ? shouldShowOnePerPage
+      ? ((currentIndex + 1) / total) * 100
+      : (answeredCount / total) * 100
+    : 0;
 
-          {/* Time Remaining Badge */}
-          {timeLimit > 0 && (
-            <div
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${
-                isLowTime
-                  ? "bg-red-50 text-red-600 border border-red-200 animate-pulse"
-                  : "bg-amber-50 text-amber-700 border border-amber-200"
-              }`}
+  const handleAnswer = (questionId, answer, state) => {
+    setLocalAnswers((prev) => ({ ...prev, [questionId]: answer }));
+    onAnswerChange?.(questionId, answer, state);
+  };
+
+  const navItems = displayedQuestions.map((q, i) => ({
+    key: q.id ?? i,
+    id: q.id,
+    index: i,
+    number: i + 1,
+    answered: isAnswered(q),
+    flagged: isFlaggedId(q.id),
+    current: i === currentIndex,
+  }));
+
+  const pickQuestion = (item) => {
+    if (shouldShowOnePerPage) {
+      changeCurrentIndex(item.index);
+      return;
+    }
+    setCurrentIndex(item.index);
+    const el = document.getElementById(`q-${item.id}`);
+    if (el && typeof el.scrollIntoView === "function") {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  const requestSubmit = () => setConfirmOpen(true);
+  const confirmSubmit = () => {
+    setConfirmOpen(false);
+    onSubmit?.();
+  };
+
+  const renderQuestionCard = (q, index, single) => (
+    <section
+      key={single ? undefined : q.id ?? index}
+      id={`q-${q.id}`}
+      className="ielts-qcard"
+      data-current={!single && index === currentIndex ? "true" : undefined}
+    >
+      <div className="ielts-qcard__head">
+        {showQuestionNumbers ? (
+          <span className="ielts-qbadge">
+            {single ? `Câu hỏi ${index + 1} / ${total}` : `Câu hỏi ${index + 1}`}
+          </span>
+        ) : (
+          <span />
+        )}
+        {renderFlagButton(q.id)}
+      </div>
+      <div className="ielts-qcard__body">
+        <QuestionRenderer
+          key={single ? q?.id : undefined}
+          question={q}
+          showCorrectAnswer={single ? showCorrectAnswer || hasSubmitted : hasSubmitted}
+          hasSubmitted={hasSubmitted}
+          frozenAnswer={frozenAnswers?.[q.id]}
+          correctAnswers={correctAnswers}
+          initialAnswer={getInitialAnswerForQuestion(q)}
+          onAnswerChange={(questionId, answer) =>
+            handleAnswer(
+              questionId,
+              answer,
+              single ? getAttemptState() : getAttemptState(index),
+            )
+          }
+          {...(single ? { editable: questions?.visibleTo !== "everyone_record" } : {})}
+        />
+      </div>
+    </section>
+  );
+
+  const statusMessage =
+    autoSubmitStatus === "submitting"
+      ? "Time expired. Submitting your answers..."
+      : autoSubmitStatus === "retrying"
+        ? "Submission failed. Retrying automatically..."
+        : autoSubmitStatus === "failed"
+          ? "Automatic submission failed. Please retry manually."
+          : null;
+
+  return (
+    <div
+      className="ielts-exam ielts-shell"
+      data-theme={prefs.theme === "light" ? undefined : prefs.theme}
+      data-textsize={prefs.textSize}
+    >
+      <ExamHeader
+        headerText={headerText}
+        answered={answeredCount}
+        total={total}
+        hasTimer={hasCountdown && !hasSubmitted}
+        secondsLeft={secondsLeft}
+        formatTime={formatTime}
+        prefs={prefs}
+        progressPct={progressPct}
+      />
+
+      <main className="ielts-shell__main">
+        <div className="ielts-container ielts-stack">
+          {statusMessage && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="ielts-alert"
+              data-tone={autoSubmitStatus === "failed" ? "danger" : "info"}
             >
-              <svg className="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="10" strokeWidth="2" />
-                <path strokeWidth="2" strokeLinecap="round" d="M12 6v6l4 2" />
-              </svg>
-              <span>{formatTime(secondsLeft)}</span>
+              {statusMessage}
+            </p>
+          )}
+
+          {hasSubmitted && (
+            <div className="ielts-result-banner">
+              <div>
+                <h2 className="ielts-result-banner__title">Kết quả làm bài</h2>
+                <p className="ielts-result-banner__sub">
+                  Bạn có thể xem lại chi tiết đáp án bên dưới
+                </p>
+              </div>
+              <div className="ielts-result-banner__score">{scoreAfterSubmit}%</div>
             </div>
           )}
+
+          {shouldShowOnePerPage
+            ? renderQuestionCard(displayedQuestions[currentIndex], currentIndex, true)
+            : displayedQuestions.map((q, i) => renderQuestionCard(q, i, false))}
         </div>
-
-        {/* Progress Bar for One-Per-Page */}
-        {shouldShowOnePerPage && (
-          <div className="w-full bg-slate-100 h-1">
-            <div
-              className="bg-blue-600 h-1 transition-all duration-300"
-              style={{
-                width: `${((currentIndex + 1) / displayedQuestions.length) * 100}%`,
-              }}
-            />
-          </div>
-        )}
-      </header>
-
-      {/* ── Main Quiz Container ── */}
-      <main className="max-w-4xl mx-auto px-4 mt-6">
-        {autoSubmitStatus && (
-          <p role="status" aria-live="polite" className="mb-4 text-center">
-            {autoSubmitStatus === "submitting" &&
-              "Time expired. Submitting your answers..."}
-            {autoSubmitStatus === "retrying" &&
-              "Submission failed. Retrying automatically..."}
-            {autoSubmitStatus === "failed" &&
-              "Automatic submission failed. Please retry manually."}
-          </p>
-        )}
-        {/* Score banner after submitted */}
-        {hasSubmitted && (
-          <div className="mb-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 p-5 text-white shadow-lg flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <span className="text-2xl">🎉</span>
-              <div>
-                <h4 className="font-bold text-base leading-snug">Kết quả làm bài</h4>
-                <p className="text-xs text-emerald-100">Bạn có thể xem lại chi tiết đáp án bên dưới</p>
-              </div>
-            </div>
-            <div className="text-2xl sm:text-3xl font-black bg-white/20 px-4 py-1.5 rounded-xl backdrop-blur-xs">
-              {scoreAfterSubmit}%
-            </div>
-          </div>
-        )}
-
-        {shouldShowOnePerPage ? (
-          /* One question per page mode */
-          <div className="space-y-6">
-            <Card className="rounded-2xl border-slate-200 shadow-sm overflow-hidden bg-white">
-              {showQuestionNumbers && (
-                <CardHeader className="bg-slate-50/50 py-3.5 px-6 flex items-center justify-between border-b border-slate-100">
-                  <Badge variant="primary" size="md">
-                    Câu hỏi {currentIndex + 1} / {displayedQuestions.length}
-                  </Badge>
-                  {renderFlagButton(displayedQuestions[currentIndex]?.id)}
-                </CardHeader>
-              )}
-              {!showQuestionNumbers && (
-                <CardHeader className="flex justify-end border-b border-slate-100">
-                  {renderFlagButton(displayedQuestions[currentIndex]?.id)}
-                </CardHeader>
-              )}
-              <CardBody className="p-6 sm:p-8">
-                <QuestionRenderer
-                  key={displayedQuestions[currentIndex]?.id}
-                  question={displayedQuestions[currentIndex]}
-                  showCorrectAnswer={showCorrectAnswer || hasSubmitted}
-                  hasSubmitted={hasSubmitted}
-                  frozenAnswer={
-                    frozenAnswers?.[displayedQuestions[currentIndex]?.id]
-                  }
-                  correctAnswers={correctAnswers}
-                  initialAnswer={getInitialAnswerForQuestion(
-                    displayedQuestions[currentIndex]
-                  )}
-                  onAnswerChange={(questionId, answer) =>
-                    onAnswerChange(questionId, answer, getAttemptState())
-                  }
-                  editable={questions?.visibleTo !== "everyone_record"}
-                />
-              </CardBody>
-            </Card>
-
-            {/* Stepper Navigation */}
-            <div className="flex items-center justify-between pt-2">
-              <Button
-                variant="outline"
-                disabled={currentIndex === 0}
-                onClick={() => changeCurrentIndex(Math.max(0, currentIndex - 1))}
-                className="gap-2 px-5 rounded-xl"
-              >
-                ← Câu trước
-              </Button>
-
-              {currentIndex < displayedQuestions.length - 1 ? (
-                <Button
-                  variant="primary"
-                  onClick={() =>
-                    changeCurrentIndex(
-                      Math.min(displayedQuestions.length - 1, currentIndex + 1),
-                    )
-                  }
-                  className="gap-2 px-6 rounded-xl shadow-md shadow-blue-500/20"
-                >
-                  Câu tiếp theo →
-                </Button>
-              ) : (
-                <Button
-                  variant="primary"
-                  onClick={onSubmit}
-                  className="bg-emerald-600 hover:bg-emerald-700 focus:ring-emerald-500 px-7 rounded-xl shadow-md shadow-emerald-600/20"
-                >
-                  ✅ Nộp bài
-                </Button>
-              )}
-            </div>
-          </div>
-        ) : (
-          /* All questions in one scrollable page */
-          <div className="space-y-6">
-            {displayedQuestions.map((q, index) => (
-              <Card
-                key={q.id || index}
-                className="rounded-2xl border-slate-200 shadow-sm overflow-hidden bg-white"
-              >
-                {showQuestionNumbers && (
-                  <CardHeader className="bg-slate-50/50 py-3.5 px-6 flex items-center justify-between border-b border-slate-100">
-                    <Badge variant="primary" size="md">
-                      Câu hỏi {index + 1}
-                    </Badge>
-                    {renderFlagButton(q.id)}
-                  </CardHeader>
-                )}
-                {!showQuestionNumbers && (
-                  <CardHeader className="flex justify-end border-b border-slate-100">
-                    {renderFlagButton(q.id)}
-                  </CardHeader>
-                )}
-                <CardBody className="p-6 sm:p-8">
-                  <QuestionRenderer
-                    question={q}
-                    showCorrectAnswer={hasSubmitted}
-                    hasSubmitted={hasSubmitted}
-                    frozenAnswer={frozenAnswers?.[q.id]}
-                    correctAnswers={correctAnswers}
-                    initialAnswer={getInitialAnswerForQuestion(q)}
-                    onAnswerChange={(questionId, answer) =>
-                      onAnswerChange(questionId, answer, getAttemptState(index))
-                    }
-                  />
-                </CardBody>
-              </Card>
-            ))}
-
-            {/* Bottom Submit Action */}
-            <div className="pt-6 flex justify-center">
-              <Button
-                size="lg"
-                onClick={onSubmit}
-                className="bg-emerald-600 hover:bg-emerald-700 focus:ring-emerald-500 px-10 py-3.5 rounded-xl shadow-lg shadow-emerald-600/25 text-base font-semibold"
-              >
-                ✅ Nộp bài thi
-              </Button>
-            </div>
-          </div>
-        )}
       </main>
+
+      <ExamNavigator items={navItems} onPick={pickQuestion}>
+        {shouldShowOnePerPage && (
+          <>
+            <button
+              type="button"
+              className="ielts-btn"
+              disabled={currentIndex === 0}
+              onClick={() => changeCurrentIndex(Math.max(0, currentIndex - 1))}
+            >
+              ← Câu trước
+            </button>
+            {currentIndex < total - 1 && (
+              <button
+                type="button"
+                className="ielts-btn ielts-btn--primary"
+                onClick={() => changeCurrentIndex(Math.min(total - 1, currentIndex + 1))}
+              >
+                Câu tiếp theo →
+              </button>
+            )}
+          </>
+        )}
+        {!hasSubmitted && (!shouldShowOnePerPage || currentIndex === total - 1) && (
+          <button type="button" className="ielts-btn ielts-btn--success" onClick={requestSubmit}>
+            ✅ Nộp bài
+          </button>
+        )}
+      </ExamNavigator>
+
+      <ConfirmSubmitModal
+        open={confirmOpen}
+        total={total}
+        answered={answeredCount}
+        flagged={flaggedQuestionIds.length}
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={confirmSubmit}
+      />
     </div>
   );
 };

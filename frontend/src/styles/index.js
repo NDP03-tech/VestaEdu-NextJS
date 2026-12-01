@@ -2,6 +2,8 @@
 import "./admin-tokens.css";
 import "./admin-utilities.css";
 
-// KHÔNG import ielts-*.css ở đây: ielts-utilities.css có rule toàn cục (body, :focus-visible,
-// ::selection) và sẽ đổi nền/chữ của cả landing page.
-// Khi làm khu làm bài, import chúng bên trong component QuizRunner sau khi đã scope vào .ielts-exam.
+// Khu làm bài: các file này đã scope dưới .ielts-exam nên import toàn cục an toàn.
+// (QuizRunner/Start/Submit cũng tự import để chạy được khi tách riêng.)
+import "./ielts-tokens.css";
+import "./ielts-utilities.css";
+import "./exam-shell.css";

@@ -150,7 +150,13 @@ export const DARK_READY_PATHS = [
 ];
 
 // Trang con (vd. /admin/class/12, /admin/grades/5) theo cùng quy tắc với trang cha.
-const DARK_READY_PREFIXES = ["/admin/class/", "/admin/grades/"];
+const DARK_READY_PREFIXES = [
+  "/admin/class/",
+  "/admin/grades/",
+  "/admin/quiz-builder/",
+  "/admin/quizzes/",
+  "/admin/preview/",
+];
 
 export const isDarkReady = (pathname) => {
   const clean = pathname.replace(/\/+$/, "") || "/";

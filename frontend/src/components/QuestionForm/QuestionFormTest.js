@@ -20,8 +20,8 @@ const Badge = ({ className = "", children }) => (
 );
 
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 " +
-  "placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20";
+  "w-full rounded-md border border-[color:var(--va-border-strong)] bg-[var(--va-bg-surface)] px-3 py-2 text-sm text-[color:var(--va-text)] " +
+  "placeholder:text-[color:var(--va-text-subtle)] focus:border-[color:var(--va-brand)] focus:outline-none focus:ring-2 focus:ring-[color:var(--va-brand)]";
 
 /* ------------------------------------------------------------------ */
 /* Main component                                                      */
@@ -173,27 +173,27 @@ const QuestionFormTest = ({
 
   return (
     <div className="mb-8">
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
+      <div className="overflow-hidden rounded-xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] shadow-sm transition-shadow hover:shadow-md">
         {/* Header */}
-        <div className="flex flex-col gap-3 border-b border-slate-200 bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-[color:var(--va-border)] bg-[var(--va-bg-surface)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => setIsCollapsed(!isCollapsed)}
               aria-expanded={!isCollapsed}
               aria-label={isCollapsed ? "Expand question" : "Collapse question"}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-slate-300 bg-white text-xs text-slate-600 transition-colors hover:bg-slate-100"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[color:var(--va-border-strong)] bg-[var(--va-bg-surface)] text-xs text-[color:var(--va-text-muted)] transition-colors hover:bg-[var(--va-bg-surface-2)]"
             >
               {isCollapsed ? "▶" : "▼"}
             </button>
 
-            <h5 className="m-0 flex flex-wrap items-center gap-2 text-lg font-semibold text-slate-900">
+            <h5 className="m-0 flex flex-wrap items-center gap-2 text-lg font-semibold text-[color:var(--va-text)]">
               <span>Question {questionIndex + 1}</span>
               {questionId && (
-                <Badge className="bg-emerald-50 text-emerald-700">Saved</Badge>
+                <Badge className="bg-[var(--va-success-soft)] text-[color:var(--va-success-text)]">Saved</Badge>
               )}
               {questionType && (
-                <Badge className="bg-blue-50 capitalize text-blue-700">
+                <Badge className="bg-[var(--va-brand-soft)] capitalize text-[color:var(--va-brand-hover)]">
                   {questionType}
                 </Badge>
               )}
@@ -203,7 +203,7 @@ const QuestionFormTest = ({
           <button
             type="button"
             onClick={handleDelete}
-            className="cursor-pointer rounded-md border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-600 hover:text-white"
+            className="cursor-pointer rounded-md border border-[color:var(--va-danger)] bg-[var(--va-bg-surface)] px-3 py-1.5 text-sm font-medium text-[color:var(--va-danger)] transition-colors hover:bg-[var(--va-danger)] hover:text-[color:var(--va-text-on-brand)]"
           >
             Delete
           </button>
@@ -211,11 +211,11 @@ const QuestionFormTest = ({
 
         {/* Body */}
         {!isCollapsed && (
-          <div className="space-y-5 bg-slate-50 px-5 py-6">
+          <div className="space-y-5 bg-[var(--va-bg-app)] px-5 py-6">
             {/* Settings */}
-            <div className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4 sm:flex-row">
+            <div className="flex flex-col gap-4 rounded-lg border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] p-4 sm:flex-row">
               <div className="flex flex-1 flex-col gap-1.5">
-                <label className="text-sm font-medium text-slate-700">
+                <label className="text-sm font-medium text-[color:var(--va-text-muted)]">
                   Question type
                 </label>
                 <QuestionType
@@ -227,7 +227,7 @@ const QuestionFormTest = ({
               <div className="flex flex-col gap-1.5 sm:w-40">
                 <label
                   htmlFor="points"
-                  className="text-sm font-medium text-slate-700"
+                  className="text-sm font-medium text-[color:var(--va-text-muted)]"
                 >
                   Points per gap
                 </label>
@@ -302,12 +302,12 @@ const QuestionFormTest = ({
             </EditorSection>
 
             {/* Actions */}
-            <div className="flex justify-center border-t border-dashed border-slate-300 pt-5">
+            <div className="flex justify-center border-t border-dashed border-[color:var(--va-border-strong)] pt-5">
               {!questionId ? (
                 <button
                   type="button"
                   onClick={handleCreateQuestion}
-                  className="w-full cursor-pointer rounded-lg bg-emerald-600 px-8 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 sm:w-auto sm:min-w-[200px]"
+                  className="w-full cursor-pointer rounded-lg bg-[var(--va-success)] px-8 py-2.5 text-sm font-semibold text-[color:var(--va-text-on-brand)] transition-colors hover:bg-[var(--va-success-text)] sm:w-auto sm:min-w-[200px]"
                 >
                   Save question
                 </button>
@@ -315,7 +315,7 @@ const QuestionFormTest = ({
                 <button
                   type="button"
                   onClick={handleUpdateQuestion}
-                  className="w-full cursor-pointer rounded-lg bg-amber-500 px-8 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-amber-600 sm:w-auto sm:min-w-[200px]"
+                  className="w-full cursor-pointer rounded-lg bg-[var(--va-warning)] px-8 py-2.5 text-sm font-semibold text-[color:var(--va-text-on-brand)] transition-colors hover:bg-[var(--va-warning)] sm:w-auto sm:min-w-[200px]"
                 >
                   Update question
                 </button>
@@ -326,7 +326,7 @@ const QuestionFormTest = ({
             {(gaps.length > 0 ||
               dropdowns.length > 0 ||
               hintWords.length > 0) && (
-              <div className="flex flex-wrap justify-center gap-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500">
+              <div className="flex flex-wrap justify-center gap-4 rounded-lg border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] px-4 py-3 text-sm text-[color:var(--va-text-subtle)]">
                 {dropdowns.length > 0 && (
                   <span>Dropdowns: {dropdowns.length}</span>
                 )}

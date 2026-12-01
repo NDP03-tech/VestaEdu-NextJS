@@ -164,7 +164,7 @@ const GeneratedDropdownRenderer = ({
           margin: 0 6px;
           padding: 6px 12px;
           font-size: 14px;
-          border: 2px solid #d9d9d9;
+          border: 2px solid var(--border-subtle);
           border-radius: 6px;
           background: white;
           transition: all 0.3s ease;
@@ -175,26 +175,26 @@ const GeneratedDropdownRenderer = ({
         // ✅ FIX: Only disable when NOT editable
         if (!editable) {
           field.disabled = true;
-          field.style.backgroundColor = "#f5f5f5";
+          field.style.backgroundColor = "var(--surface-sunken)";
           field.style.cursor = "not-allowed";
-          field.style.borderColor = "#e0e0e0";
+          field.style.borderColor = "var(--border-subtle)";
         } else {
           // Hover effects
           field.addEventListener("mouseenter", () => {
-            field.style.borderColor = "#40a9ff";
+            field.style.borderColor = "var(--brand-primary)";
             field.style.boxShadow = "0 0 0 2px rgba(24, 144, 255, 0.1)";
           });
           field.addEventListener("mouseleave", () => {
-            field.style.borderColor = "#d9d9d9";
+            field.style.borderColor = "var(--border-subtle)";
             field.style.boxShadow = "0 1px 2px rgba(0,0,0,0.05)";
           });
           field.addEventListener("focus", () => {
-            field.style.borderColor = "#1890ff";
+            field.style.borderColor = "var(--brand-primary)";
             field.style.boxShadow = "0 0 0 3px rgba(24, 144, 255, 0.15)";
             field.style.outline = "none";
           });
           field.addEventListener("blur", () => {
-            field.style.borderColor = "#d9d9d9";
+            field.style.borderColor = "var(--border-subtle)";
             field.style.boxShadow = "0 1px 2px rgba(0,0,0,0.05)";
           });
         }
@@ -230,7 +230,7 @@ const GeneratedDropdownRenderer = ({
           margin: 0 6px;
           padding: 6px 32px 6px 12px;
           font-size: 14px;
-          border: 2px solid #d9d9d9;
+          border: 2px solid var(--border-subtle);
           border-radius: 6px;
           background: white;
           cursor: pointer;
@@ -242,26 +242,26 @@ const GeneratedDropdownRenderer = ({
         // ✅ FIX: Only disable when NOT editable
         if (!editable) {
           field.disabled = true;
-          field.style.backgroundColor = "#f5f5f5";
+          field.style.backgroundColor = "var(--surface-sunken)";
           field.style.cursor = "not-allowed";
-          field.style.borderColor = "#e0e0e0";
+          field.style.borderColor = "var(--border-subtle)";
         } else {
           // Hover effects
           field.addEventListener("mouseenter", () => {
-            field.style.borderColor = "#40a9ff";
+            field.style.borderColor = "var(--brand-primary)";
             field.style.boxShadow = "0 0 0 2px rgba(24, 144, 255, 0.1)";
           });
           field.addEventListener("mouseleave", () => {
-            field.style.borderColor = "#d9d9d9";
+            field.style.borderColor = "var(--border-subtle)";
             field.style.boxShadow = "0 1px 2px rgba(0,0,0,0.05)";
           });
           field.addEventListener("focus", () => {
-            field.style.borderColor = "#1890ff";
+            field.style.borderColor = "var(--brand-primary)";
             field.style.boxShadow = "0 0 0 3px rgba(24, 144, 255, 0.15)";
             field.style.outline = "none";
           });
           field.addEventListener("blur", () => {
-            field.style.borderColor = "#d9d9d9";
+            field.style.borderColor = "var(--border-subtle)";
             field.style.boxShadow = "0 1px 2px rgba(0,0,0,0.05)";
           });
         }
@@ -316,7 +316,7 @@ const GeneratedDropdownRenderer = ({
           margin: 0 6px;
           padding: 6px 32px 6px 12px;
           font-size: 14px;
-          border: 2px solid #d9d9d9;
+          border: 2px solid var(--border-subtle);
           border-radius: 6px;
           background: white;
           cursor: pointer;
@@ -328,26 +328,26 @@ const GeneratedDropdownRenderer = ({
         // ✅ FIX: Only disable when NOT editable
         if (!editable) {
           field.disabled = true;
-          field.style.backgroundColor = "#f5f5f5";
+          field.style.backgroundColor = "var(--surface-sunken)";
           field.style.cursor = "not-allowed";
-          field.style.borderColor = "#e0e0e0";
+          field.style.borderColor = "var(--border-subtle)";
         } else {
           // Hover effects
           field.addEventListener("mouseenter", () => {
-            field.style.borderColor = "#40a9ff";
+            field.style.borderColor = "var(--brand-primary)";
             field.style.boxShadow = "0 0 0 2px rgba(24, 144, 255, 0.1)";
           });
           field.addEventListener("mouseleave", () => {
-            field.style.borderColor = "#d9d9d9";
+            field.style.borderColor = "var(--border-subtle)";
             field.style.boxShadow = "0 1px 2px rgba(0,0,0,0.05)";
           });
           field.addEventListener("focus", () => {
-            field.style.borderColor = "#1890ff";
+            field.style.borderColor = "var(--brand-primary)";
             field.style.boxShadow = "0 0 0 3px rgba(24, 144, 255, 0.15)";
             field.style.outline = "none";
           });
           field.addEventListener("blur", () => {
-            field.style.borderColor = "#d9d9d9";
+            field.style.borderColor = "var(--border-subtle)";
             field.style.boxShadow = "0 1px 2px rgba(0,0,0,0.05)";
           });
         }
@@ -416,7 +416,7 @@ const GeneratedDropdownRenderer = ({
 
       if (input) {
         input.style.backgroundColor = "";
-        input.style.borderColor = "#d9d9d9";
+        input.style.borderColor = "var(--border-subtle)";
         input.style.boxShadow = "0 1px 2px rgba(0,0,0,0.05)";
       }
 
@@ -428,9 +428,9 @@ const GeneratedDropdownRenderer = ({
 
       if (input && answerStatus[key] === true) {
         // ✅ Correct answer styling
-        input.style.backgroundColor = "#f6ffed";
-        input.style.borderColor = "#52c41a";
-        input.style.color = "#135200";
+        input.style.backgroundColor = "var(--result-correct-bg)";
+        input.style.borderColor = "var(--result-correct-text)";
+        input.style.color = "var(--result-correct-text)";
         input.style.fontWeight = "500";
         input.style.boxShadow = "0 0 0 2px rgba(82, 196, 26, 0.1)";
 
@@ -441,16 +441,16 @@ const GeneratedDropdownRenderer = ({
           display: inline-block;
           margin-left: 6px;
           font-size: 18px;
-          color: #52c41a;
+          color: var(--result-correct-text);
           font-weight: bold;
           animation: checkmark-appear 0.3s ease;
         `;
         el.appendChild(icon);
       } else if (input && answerStatus[key] === false) {
         // ❌ Incorrect answer styling
-        input.style.backgroundColor = "#fff2f0";
-        input.style.borderColor = "#ff4d4f";
-        input.style.color = "#cf1322";
+        input.style.backgroundColor = "var(--result-wrong-bg)";
+        input.style.borderColor = "var(--result-wrong-text)";
+        input.style.color = "var(--result-wrong-text)";
         input.style.fontWeight = "500";
         input.style.boxShadow = "0 0 0 2px rgba(255, 77, 79, 0.1)";
 
@@ -461,7 +461,7 @@ const GeneratedDropdownRenderer = ({
           display: inline-block;
           margin-left: 6px;
           font-size: 18px;
-          color: #ff4d4f;
+          color: var(--result-wrong-text);
           font-weight: bold;
           animation: cross-appear 0.3s ease;
         `;
@@ -475,7 +475,7 @@ const GeneratedDropdownRenderer = ({
             display: inline-block;
             margin-left: 8px;
             padding: 4px 10px;
-            background: linear-gradient(135deg, #52c41a 0%, #73d13d 100%);
+            background: linear-gradient(135deg, var(--result-correct-text) 0%, var(--result-correct-text) 100%);
             color: white;
             font-size: 13px;
             font-weight: 600;

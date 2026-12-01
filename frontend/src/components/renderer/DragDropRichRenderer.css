@@ -31,8 +31,8 @@
 /* Gap đang được kéo đáp án qua */
 .drag-drop-gap.is-over {
   border-style: solid !important;
-  border-color: #3b82f6 !important;
-  background-color: #dbeafe !important;
+  border-color: var(--brand-primary) !important;
+  background-color: var(--brand-primary-soft) !important;
   transform: scale(1.05) !important;
 }
 
