@@ -5,6 +5,7 @@ import SectionTitle from "../../components/SectionTitle";
 import SingleCourseThreeCustom from "../../components/Course/SingleCourseThreeCustom";
 import axios from "axios";
 import config from "../../config";
+import { HOME_MOCK_DATA, USE_HOME_MOCK_DATA } from "./homeMockData";
 const itemsPerPage = 3;
 
 const Course = () => {
@@ -15,12 +16,15 @@ const Course = () => {
   useEffect(() => {
     const fetchCourses = async () => {
       try {
+        if (USE_HOME_MOCK_DATA) {
+          setCourses(HOME_MOCK_DATA.courses);
+          return;
+        }
         const res = await axios.get(`${config.API_URL}/api/course/`);
-        // Đảm bảo luôn là mảng
-        setCourses(Array.isArray(res.data) ? res.data : []);
+        setCourses(Array.isArray(res.data) && res.data.length ? res.data : HOME_MOCK_DATA.courses);
       } catch (err) {
         console.error("Lỗi khi lấy danh sách khoá học:", err);
-        setCourses([]); // fallback
+        setCourses(HOME_MOCK_DATA.courses);
       } finally {
         setLoading(false);
       }
@@ -57,6 +61,7 @@ const Course = () => {
                 courseAuthor={data.author}
                 courseDuration={data.duration}
                 courseSchedule={data.schedule}
+                courseReview={data.review}
               />
             </div>
           ))}
