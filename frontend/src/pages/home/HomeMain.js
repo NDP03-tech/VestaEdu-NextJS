@@ -8,6 +8,7 @@ import Event from "./EventSection";
 import Counter from "./CounterSection";
 import ScrollToTop from "../../components/ScrollTop";
 import Header from "../../components/Header";
+import useSmoothScroll from "./useSmoothScroll";
 import "./HomeMain.css";
 
 /* ─────────────────────────────────────────────
@@ -52,6 +53,7 @@ const Reveal = ({ children, delay = 0 }) => (
 );
 
 const HomeMain = () => {
+  useSmoothScroll();
   useScrollReveal();
 
   return (

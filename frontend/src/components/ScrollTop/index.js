@@ -8,6 +8,11 @@ const ScrollToTop = (props) => {
   	// Top: 0 takes us all the way back to the top of the page
   	// Behavior: smooth keeps it smooth!
   	const scrollToTop = () => {
+		// Trang chủ dùng cuộn mượt (Lenis): cuộn cùng một hiệu ứng để không bị giật
+		if (window.lenis) {
+			window.lenis.scrollTo(0, { duration: 1.4 });
+			return;
+		}
 		window.scrollTo({
 			top: 0,
 			behavior: "smooth"
