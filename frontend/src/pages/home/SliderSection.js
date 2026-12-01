@@ -54,7 +54,7 @@ const HomeSlider = () => {
               <div className="slider-img">
                 <img
                   className="desktop"
-                  src={sliderImg1}
+                  src={HOME_MOCK_DATA.slider[0].image}
                   alt="Slider Image 1"
                 />
                 <img className="mobile" src={sliderImg1} alt="Slider Image 1" />
@@ -64,12 +64,12 @@ const HomeSlider = () => {
               <div className="slider-img">
                 <img
                   className="desktop"
-                  src={sliderImg2}
+                  src={HOME_MOCK_DATA.slider[1].image}
                   alt="Slider Image 2"
                 />
                 <img
                   className="mobile"
-                  src={sliderImg12}
+                  src={HOME_MOCK_DATA.slider[1].mobileImage}
                   alt="Slider Image 2"
                 />
               </div>
