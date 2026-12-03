@@ -1,0 +1,191 @@
+/* =====================================================================
+   IELTS COMPUTER-DELIVERED SKIN  →  src/styles/ielts-cd.css
+   Giao diện "thi máy": toàn màn hình, thanh header tối, thanh Part,
+   bài đọc | câu hỏi chia đôi có thanh kéo, chân trang chọn câu theo Part.
+   Chỉ dùng token của ielts-tokens.css; mọi selector nằm dưới .ielts-cd.
+   ===================================================================== */
+
+.ielts-exam.ielts-cd {
+  --header-h: 52px;
+  --footer-h: 64px;
+  --cd-chrome-bg: #151515;
+  --cd-chrome-text: #ffffff;
+  --cd-chrome-muted: rgba(255, 255, 255, 0.72);
+  --cd-subbar-bg: #e9ecef;
+
+  /* Phủ kín màn hình như phần mềm thi thật (che luôn sidebar của trang admin) */
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.ielts-exam.ielts-cd[data-theme="dark"] {
+  --cd-chrome-bg: #000000;
+  --cd-subbar-bg: #1e293b;
+}
+.ielts-exam.ielts-cd[data-theme="contrast-yellow-on-black"] {
+  --cd-chrome-bg: #000000;
+  --cd-chrome-text: #ffe600;
+  --cd-chrome-muted: #ffe600;
+  --cd-subbar-bg: #000000;
+}
+
+/* Toast autosave nằm ngoài .ielts-cd nên phải cao hơn lớp phủ */
+.ielts-exam.ielts-autosave[data-status] { z-index: 950; }
+
+/* ---------- Header (thanh đen) ---------- */
+.ielts-cd .ielts-sticky-top { flex: none; }
+.ielts-cd .ielts-header {
+  position: static;
+  height: var(--header-h);
+  padding-inline: var(--space-4);
+  background: var(--cd-chrome-bg);
+  color: var(--cd-chrome-text);
+  border-bottom: 0;
+}
+.ielts-cd .ielts-brand__mark { background: var(--cd-chrome-text); color: var(--cd-chrome-bg); border-radius: var(--radius-sm); }
+.ielts-cd .ielts-brand__title { color: var(--cd-chrome-text); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.ielts-cd .ielts-header__progress { color: var(--cd-chrome-muted); }
+.ielts-cd .ielts-header__progress strong { color: var(--cd-chrome-text); }
+.ielts-cd .ielts-progress { display: none; }
+
+.ielts-cd .ielts-timer {
+  background: transparent; color: var(--cd-chrome-text); border: 0;
+  font-size: var(--text-base); padding-inline: var(--space-2);
+}
+.ielts-cd .ielts-timer__label { font-weight: var(--weight-regular); font-size: var(--text-sm); color: var(--cd-chrome-muted); }
+.ielts-cd .ielts-timer[data-state="warning"] { background: var(--amber-700); color: #fff; }
+.ielts-cd .ielts-timer[data-state="danger"]  { background: var(--red-700);   color: #fff; }
+.ielts-cd .ielts-timer[data-state="warning"] .ielts-timer__label,
+.ielts-cd .ielts-timer[data-state="danger"]  .ielts-timer__label { color: #fff; }
+
+.ielts-cd .ielts-iconbtn { color: var(--cd-chrome-text); }
+.ielts-cd .ielts-iconbtn:hover,
+.ielts-cd .ielts-iconbtn[aria-expanded="true"] { background: rgba(255, 255, 255, 0.14); color: var(--cd-chrome-text); border-color: transparent; }
+
+.ielts-cd-exit {
+  margin-inline-start: var(--space-2); padding: var(--space-1) var(--space-3); min-height: 32px;
+  border: 1px solid var(--cd-chrome-muted); border-radius: var(--radius-sm);
+  background: transparent; color: var(--cd-chrome-text); font: var(--weight-semibold) var(--text-sm) var(--font-ui); cursor: pointer;
+}
+.ielts-cd-exit:hover { background: rgba(255, 255, 255, 0.14); }
+
+/* ---------- Thanh phụ: "Part 1" + hướng dẫn ---------- */
+.ielts-cd-subbar {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
+  min-height: 56px; padding: var(--space-2) var(--space-4);
+  background: var(--cd-subbar-bg); color: var(--text-primary);
+  border-bottom: 1px solid var(--border-strong);
+}
+.ielts-cd-subbar__title { margin: 0; font-size: var(--text-base); font-weight: var(--weight-bold); }
+.ielts-cd-subbar__text { margin: 2px 0 0; font-size: var(--text-sm); color: var(--text-secondary); }
+.ielts-cd-subbar__actions { flex: none; display: flex; gap: var(--space-2); }
+
+/* ---------- Thân trang ---------- */
+.ielts-cd .ielts-shell__main { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-6) var(--space-4); }
+.ielts-cd .ielts-container { max-width: 62rem; }
+.ielts-cd .ielts-qcard { border-radius: var(--radius-sm); box-shadow: none; border-color: var(--border-strong); }
+.ielts-cd .ielts-qcard[data-current="true"] { box-shadow: none; }
+
+.ielts-cd .ielts-shell__main[data-layout="split"] { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.ielts-cd-notices { flex: none; padding: var(--space-3) var(--space-4); }
+.ielts-cd-split-host { flex: 1; min-height: 0; }
+
+/* ---------- Chia đôi bài đọc | câu hỏi ---------- */
+.ielts-cd-split-wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.ielts-cd .ielts-cd-split {
+  flex: 1; min-height: 0; height: auto;
+  grid-template-columns: var(--cd-cols, 1fr 10px 1fr);
+}
+.ielts-cd .ielts-pane { border-inline-end: 0; }
+.ielts-cd .ielts-pane--question { background: var(--surface-question); }
+
+.ielts-cd .ielts-divider-handle {
+  position: relative; width: 10px; background: var(--surface-sunken);
+  border-inline: 1px solid var(--border-strong); touch-action: none;
+}
+.ielts-cd .ielts-divider-handle::after {            /* nút nắm kéo ở giữa */
+  content: ""; position: absolute; top: 50%; left: 50%; width: 4px; height: 36px; transform: translate(-50%, -50%);
+  border-radius: var(--radius-full); background: var(--divider-handle);
+}
+.ielts-cd .ielts-divider-handle:hover::after,
+.ielts-cd .ielts-divider-handle:focus-visible::after { background: var(--brand-primary); }
+
+.ielts-cd .ielts-passage-body { max-width: none; margin-inline: 0; }
+.ielts-cd .ielts-qpane-body { font-size: calc(1rem * var(--text-scale, 1)); line-height: 2.1; color: var(--text-primary); }
+.ielts-cd .ielts-qpane-body p { margin-bottom: 1em; }
+.ielts-cd .ielts-hl-toolbar { z-index: var(--z-dropdown); }
+.ielts-cd .ielts-hl-toolbar .ielts-btn { min-height: 32px; }
+
+/* Tab Bài đọc | Câu hỏi chỉ hiện trên tablet/mobile */
+.ielts-cd-tabs { display: none; }
+@media (max-width: 1023px) {
+  .ielts-cd-tabs { display: flex; flex: none; border-bottom: 1px solid var(--border-strong); background: var(--surface-raised); }
+  .ielts-cd-tabs button {
+    flex: 1; padding: var(--space-3); border: 0; border-bottom: 3px solid transparent; background: transparent;
+    color: var(--text-secondary); font: var(--weight-semibold) var(--text-sm) var(--font-ui); cursor: pointer;
+  }
+  .ielts-cd-tabs button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--text-primary); }
+  .ielts-cd .ielts-cd-split { grid-template-columns: 1fr; }
+  .ielts-cd .ielts-pane[data-mobile-hidden="true"] { display: none; }
+}
+
+/* ---------- Chân trang: Part + số câu ---------- */
+.ielts-cd .ielts-footer {
+  position: static; height: auto; min-height: var(--footer-h); flex: none;
+  padding: var(--space-2) var(--space-4); background: var(--surface-raised);
+  border-top: 1px solid var(--border-strong);
+}
+.ielts-cd-parts { align-items: stretch; gap: var(--space-2); }
+.ielts-cd-part {
+  flex: none; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-3);
+  border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent;
+  color: var(--text-secondary); font: inherit; text-align: start;
+}
+button.ielts-cd-part { cursor: pointer; }
+button.ielts-cd-part:hover { background: var(--surface-sunken); color: var(--text-primary); }
+.ielts-cd-part[data-active="true"] { border-color: var(--border-strong); background: var(--surface-sunken); color: var(--text-primary); }
+.ielts-cd-part__label { font-weight: var(--weight-bold); font-size: var(--text-sm); white-space: nowrap; }
+.ielts-cd-part__count { font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.ielts-cd-part__nums { display: flex; gap: 4px; }
+
+/* Ô số câu: vuông, đã làm = gạch chân đậm, câu hiện tại = khung đậm */
+.ielts-cd .ielts-q-pill {
+  border-radius: 2px; background: var(--surface-raised); color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+}
+.ielts-cd .ielts-q-pill[data-answered="true"],
+.ielts-cd .ielts-q-pill[data-answered="true"][data-flagged="true"] {
+  background: var(--surface-raised); color: var(--text-primary);
+  border-color: var(--border-strong); border-bottom: 4px solid var(--text-primary);
+}
+.ielts-cd .ielts-q-pill[data-current="true"] {
+  outline: 0; border: 2px solid var(--text-primary); background: var(--surface-sunken); font-weight: var(--weight-bold);
+}
+.ielts-cd .ielts-q-pill[data-current="true"][data-answered="true"] { border-bottom-width: 4px; }
+.ielts-cd .ielts-q-pill[data-flagged="true"]:not([data-answered="true"]) {
+  background: var(--q-flagged-bg); color: var(--q-flagged-text); border-color: var(--q-flagged-border);
+}
+
+.ielts-cd .ielts-legend { display: none; }
+
+/* Nút Câu trước / Câu tiếp / Nộp bài */
+.ielts-cd .ielts-footer__actions .ielts-btn {
+  border-radius: var(--radius-sm); background: var(--cd-chrome-bg); border-color: var(--cd-chrome-bg); color: var(--cd-chrome-text);
+}
+.ielts-cd .ielts-footer__actions .ielts-btn:hover:not(:disabled) { filter: brightness(1.3); }
+.ielts-cd .ielts-footer__actions .ielts-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.ielts-cd .ielts-footer__actions .ielts-btn--success {
+  background: var(--result-correct-text); border-color: var(--result-correct-text); color: var(--surface-raised);
+}
+.ielts-cd[data-theme="contrast-yellow-on-black"] .ielts-footer__actions .ielts-btn { border-color: var(--text-primary); }
+
+@media (max-width: 639px) {
+  .ielts-cd .ielts-header__progress,
+  .ielts-cd .ielts-timer__label,
+  .ielts-cd .ielts-legend { display: none; }
+  .ielts-cd .ielts-footer { flex-wrap: wrap; }
+  .ielts-cd-subbar__text { display: none; }
+}

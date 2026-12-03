@@ -1,13 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
-import { Button, Progress, Tooltip, message } from "antd";
-import {
-  FontSizeOutlined,
-  ColumnWidthOutlined,
-  CheckCircleOutlined,
-  SyncOutlined,
-  FullscreenOutlined,
-  FullscreenExitOutlined,
-} from "@ant-design/icons";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { Tooltip } from "antd";
 import "./ReadingRenderer.css";
 
 const ReadingRenderer = ({
@@ -21,11 +13,14 @@ const ReadingRenderer = ({
   editable = true,
 }) => {
   const [answers, setAnswers] = useState(initialAnswer || {});
-  const [fontSize, setFontSize] = useState(18);
-  const [splitRatio, setSplitRatio] = useState(60);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [splitRatio, setSplitRatio] = useState(50);
+  const [mobileTab, setMobileTab] = useState("passage");
   const [shuffledOptions, setShuffledOptions] = useState({});
-  const containerRef = useRef(null);
+  const [hlTool, setHlTool] = useState(null);
+  const splitRef = useRef(null);
+  const passagePaneRef = useRef(null);
+  const passageRef = useRef(null);
+  const draggingRef = useRef(false);
 
   useEffect(() => {
     if (
@@ -60,22 +55,6 @@ const ReadingRenderer = ({
     return {};
   };
 
-  const calculateProgress = () => {
-    const gapsCount = Array.isArray(question?.gaps) ? question.gaps.length : 0;
-    const dropdownsCount = Array.isArray(question?.dropdowns)
-      ? question.dropdowns.length
-      : 0;
-    const hintsCount = Array.isArray(question?.hintWords)
-      ? question.hintWords.length
-      : 0;
-    const totalGaps = gapsCount + dropdownsCount + hintsCount;
-    if (totalGaps === 0) return 0;
-    const filledGaps = Object.values(answers).filter(
-      (val) => typeof val === "string" && val.trim()
-    ).length;
-    return Math.round((filledGaps / totalGaps) * 100);
-  };
-
   const shuffleArray = (array) => {
     const shuffled = [...array];
     for (let i = shuffled.length - 1; i > 0; i--) {
@@ -83,19 +62,6 @@ const ReadingRenderer = ({
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
     return shuffled;
-  };
-
-  const toggleFullscreen = () => {
-    if (!isFullscreen) {
-      if (containerRef.current?.requestFullscreen) {
-        containerRef.current.requestFullscreen();
-      }
-    } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen();
-      }
-    }
-    setIsFullscreen(!isFullscreen);
   };
 
   const parseQuestionText = () => {
@@ -208,7 +174,7 @@ const ReadingRenderer = ({
                     style={{
                       margin: "0 4px",
                       padding: "6px 10px",
-                      fontSize: `${fontSize}px`,
+                      fontSize: "1em",
                       ...getStyle(index),
                     }}
                     disabled={!editable}
@@ -249,7 +215,7 @@ const ReadingRenderer = ({
                         maxWidth: 160,
                         margin: "0 4px",
                         padding: "6px 10px",
-                        fontSize: `${fontSize}px`,
+                        fontSize: "1em",
                         borderColor: hintData ? "var(--result-unanswered-text)" : undefined,
                         ...getStyle(index),
                       }}
@@ -283,7 +249,7 @@ const ReadingRenderer = ({
                       maxWidth: 150,
                       margin: "0 4px",
                       padding: "6px 10px",
-                      fontSize: `${fontSize}px`,
+                      fontSize: "1em",
                       ...getStyle(index),
                     }}
                     disabled={!editable}
@@ -324,160 +290,199 @@ const ReadingRenderer = ({
     return walkNodes(container);
   };
 
-  const progress = calculateProgress();
+  // ---------- Chia đôi màn hình: kéo thanh phân cách ----------
+  const clampRatio = (value) => Math.min(75, Math.max(25, Math.round(value)));
+  const onDividerPointerDown = (e) => {
+    draggingRef.current = true;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const onDividerPointerMove = (e) => {
+    if (!draggingRef.current || !splitRef.current) return;
+    const rect = splitRef.current.getBoundingClientRect();
+    setSplitRatio(clampRatio(((e.clientX - rect.left) / rect.width) * 100));
+  };
+  const onDividerPointerUp = () => {
+    draggingRef.current = false;
+  };
+  const onDividerKeyDown = (e) => {
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      setSplitRatio((r) => clampRatio(r - 5));
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      setSplitRatio((r) => clampRatio(r + 5));
+    }
+  };
+
+  // ---------- Highlight văn bản trong bài đọc (như bản thi máy) ----------
+  const toolPosition = (rect) => {
+    const pane = passagePaneRef.current;
+    const paneRect = pane.getBoundingClientRect();
+    return {
+      x: rect.left - paneRect.left + pane.scrollLeft + rect.width / 2,
+      y: Math.max(4, rect.top - paneRect.top + pane.scrollTop - 46),
+    };
+  };
+
+  const handlePassageMouseUp = (e) => {
+    const root = passageRef.current;
+    const selection = window.getSelection?.();
+    if (!root || !selection || !passagePaneRef.current) return;
+
+    if (
+      !selection.isCollapsed &&
+      selection.rangeCount > 0 &&
+      root.contains(selection.anchorNode) &&
+      root.contains(selection.focusNode)
+    ) {
+      const range = selection.getRangeAt(0).cloneRange();
+      setHlTool({ mode: "add", range, ...toolPosition(range.getBoundingClientRect()) });
+      return;
+    }
+
+    const mark = e.target?.closest?.(".ielts-hl");
+    if (mark && root.contains(mark)) {
+      setHlTool({ mode: "clear", el: mark, ...toolPosition(mark.getBoundingClientRect()) });
+      return;
+    }
+    setHlTool(null);
+  };
+
+  const applyHighlight = () => {
+    const root = passageRef.current;
+    const range = hlTool?.range;
+    if (!root || !range) return;
+
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (range.intersectsNode(node) && !node.parentElement?.closest(".ielts-hl")) {
+        nodes.push(node);
+      }
+    }
+
+    nodes.forEach((node) => {
+      let start = 0;
+      let end = node.nodeValue.length;
+      if (node === range.startContainer) start = range.startOffset;
+      if (node === range.endContainer) end = range.endOffset;
+      if (start >= end || !node.nodeValue.slice(start, end).trim()) return;
+
+      const middle = start > 0 ? node.splitText(start) : node;
+      if (end - start < middle.nodeValue.length) middle.splitText(end - start);
+
+      const mark = document.createElement("mark");
+      mark.className = "ielts-hl";
+      mark.dataset.color = "yellow";
+      middle.parentNode.insertBefore(mark, middle);
+      mark.appendChild(middle);
+    });
+
+    window.getSelection()?.removeAllRanges();
+    setHlTool(null);
+  };
+
+  const clearHighlight = () => {
+    const mark = hlTool?.el;
+    if (mark?.parentNode) {
+      const parent = mark.parentNode;
+      while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
+      parent.removeChild(mark);
+      parent.normalize();
+    }
+    setHlTool(null);
+  };
+
+  const closeToolOnEscape = useCallback((e) => {
+    if (e.key === "Escape") setHlTool(null);
+  }, []);
+  useEffect(() => {
+    document.addEventListener("keydown", closeToolOnEscape);
+    return () => document.removeEventListener("keydown", closeToolOnEscape);
+  }, [closeToolOnEscape]);
 
   return (
-    <div
-      ref={containerRef}
-      className={`reading-container ${isFullscreen ? "fullscreen-mode" : ""}`}
-      style={{ padding: "16px", maxWidth: "1800px", margin: "0 auto" }}
-    >
-      <div className="reading-controls">
-        <div className="controls-left">
-          <Tooltip title="Completion Progress">
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                minWidth: 200,
-              }}
-            >
-              <Progress
-                percent={progress}
-                size="small"
-                strokeColor={{
-                  "0%": "var(--brand-primary)",
-                  "100%": "var(--result-correct-text)",
-                }}
-                format={(percent) => (
-                  <span style={{ fontSize: 12, fontWeight: 600 }}>
-                    {percent}%
-                  </span>
-                )}
-              />
-            </div>
-          </Tooltip>
-        </div>
-
-        <div className="controls-right">
-          <Tooltip title="Decrease font size">
-            <Button
-              icon={<FontSizeOutlined />}
-              size="small"
-              onClick={() => setFontSize(Math.max(14, fontSize - 2))}
-            >
-              A-
-            </Button>
-          </Tooltip>
-
-          <Tooltip title="Increase font size">
-            <Button
-              icon={<FontSizeOutlined />}
-              size="small"
-              onClick={() => setFontSize(Math.min(26, fontSize + 2))}
-            >
-              A+
-            </Button>
-          </Tooltip>
-
-          <Tooltip title="Adjust column width">
-            <Button
-              icon={<ColumnWidthOutlined />}
-              size="small"
-              onClick={() =>
-                setSplitRatio(
-                  splitRatio === 60 ? 50 : splitRatio === 50 ? 70 : 60
-                )
-              }
-            >
-              {splitRatio}%
-            </Button>
-          </Tooltip>
-
-          <Tooltip title="Reset font size">
-            <Button
-              icon={<SyncOutlined />}
-              size="small"
-              onClick={() => {
-                setFontSize(18);
-                setSplitRatio(60);
-                message.success("Settings reset");
-              }}
-            >
-              Reset
-            </Button>
-          </Tooltip>
-
-          <Tooltip
-            title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-          >
-            <Button
-              icon={
-                isFullscreen ? (
-                  <FullscreenExitOutlined />
-                ) : (
-                  <FullscreenOutlined />
-                )
-              }
-              size="small"
-              onClick={toggleFullscreen}
-            />
-          </Tooltip>
-        </div>
+    <div className="ielts-cd-split-wrap">
+      <div className="ielts-cd-tabs" role="tablist" aria-label="Chuyển giữa bài đọc và câu hỏi">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === "passage"}
+          onClick={() => setMobileTab("passage")}
+        >
+          Bài đọc
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === "questions"}
+          onClick={() => setMobileTab("questions")}
+        >
+          Câu hỏi
+        </button>
       </div>
 
-      <table className="reading-table">
-        <thead>
-          <tr>
-            <th
-              className="reading-table-header"
-              style={{ width: `${splitRatio}%` }}
+      <div
+        ref={splitRef}
+        className="ielts-split-layout ielts-cd-split"
+        style={{ "--cd-cols": `${splitRatio}fr 10px ${100 - splitRatio}fr` }}
+      >
+        <div
+          ref={passagePaneRef}
+          className="ielts-pane ielts-pane--passage"
+          data-mobile-hidden={mobileTab !== "passage" ? "true" : undefined}
+          style={{ position: "relative" }}
+          onScroll={() => setHlTool(null)}
+        >
+          <div
+            ref={passageRef}
+            className="ielts-passage-body"
+            onMouseUp={handlePassageMouseUp}
+            dangerouslySetInnerHTML={{ __html: question.readingContent }}
+          />
+          {hlTool && (
+            <div
+              className="ielts-hl-toolbar"
+              style={{ left: hlTool.x, top: hlTool.y, transform: "translateX(-50%)" }}
+              onMouseDown={(e) => e.preventDefault()}
             >
-              📖 Reading Passage
-            </th>
-            <th
-              className="reading-table-header"
-              style={{ width: `${100 - splitRatio}%` }}
-            >
-              ✍️ Questions (
-              {Object.keys(question?.gaps?.correct_answers || {}).length} gaps)
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td className="reading-cell">
-              <div
-                className="scrollable-left"
-                style={{ fontSize: `${fontSize}px` }}
-                dangerouslySetInnerHTML={{ __html: question.readingContent }}
-              />
-            </td>
-            <td className="reading-cell">
-              <div
-                className="scrollable-right"
-                style={{ fontSize: `${fontSize}px` }}
-              >
-                <div className="rendered-question">{parseQuestionText()}</div>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      {editable && (
-        <div className="reading-footer">
-          <div className="footer-info">
-            <CheckCircleOutlined style={{ color: "var(--result-correct-text)" }} />
-            <span>
-              Fill in all{" "}
-              {Object.keys(question?.gaps?.correct_answers || {}).length} gaps
-              to complete
-            </span>
-          </div>
+              {hlTool.mode === "add" ? (
+                <button type="button" className="ielts-btn" onClick={applyHighlight}>
+                  Highlight
+                </button>
+              ) : (
+                <button type="button" className="ielts-btn" onClick={clearHighlight}>
+                  Bỏ highlight
+                </button>
+              )}
+            </div>
+          )}
         </div>
-      )}
+
+        <div
+          className="ielts-divider-handle"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Kéo để đổi độ rộng bài đọc và câu hỏi"
+          aria-valuemin={25}
+          aria-valuemax={75}
+          aria-valuenow={splitRatio}
+          tabIndex={0}
+          onPointerDown={onDividerPointerDown}
+          onPointerMove={onDividerPointerMove}
+          onPointerUp={onDividerPointerUp}
+          onPointerCancel={onDividerPointerUp}
+          onKeyDown={onDividerKeyDown}
+        />
+
+        <div
+          className="ielts-pane ielts-pane--question"
+          data-mobile-hidden={mobileTab !== "questions" ? "true" : undefined}
+        >
+          <div className="ielts-qpane-body rendered-question">{parseQuestionText()}</div>
+        </div>
+      </div>
     </div>
   );
 };

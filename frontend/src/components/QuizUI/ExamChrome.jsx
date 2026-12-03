@@ -62,9 +62,20 @@ export function ExamSettings({ prefs }) {
   );
 }
 
-export function ExamHeader({ headerText, answered, total, hasTimer, secondsLeft, formatTime, prefs, progressPct }) {
+export function ExamHeader({
+  headerText,
+  answered,
+  total,
+  hasTimer,
+  secondsLeft,
+  formatTime,
+  prefs,
+  progressPct,
+  onExit,
+  children,
+}) {
   return (
-    <div className="ielts-sticky-top" style={{ position: "sticky", top: 0, zIndex: "var(--z-sticky, 20)" }}>
+    <div className="ielts-sticky-top">
       <header className="ielts-header">
         <div className="ielts-brand">
           <span className="ielts-brand__mark" aria-hidden="true">V</span>
@@ -84,35 +95,87 @@ export function ExamHeader({ headerText, answered, total, hasTimer, secondsLeft,
             <div className="ielts-timer" data-state={timerState(secondsLeft)} role="timer" aria-label="Thời gian còn lại">
               <ClockIcon />
               <span className="tabular">{formatTime(secondsLeft)}</span>
+              <span className="ielts-timer__label">còn lại</span>
             </div>
           )}
           <ExamSettings prefs={prefs} />
+          {onExit && (
+            <button type="button" className="ielts-cd-exit" onClick={onExit}>
+              Thoát
+            </button>
+          )}
         </div>
       </header>
       <div className="ielts-progress" aria-hidden="true"><span style={{ width: `${progressPct}%` }} /></div>
+      {children}
     </div>
   );
 }
 
-export function ExamNavigator({ items, onPick, children }) {
+/** Thanh phụ kiểu IELTS: "Part 1" + dòng hướng dẫn, bên phải là nút phụ (vd. đánh dấu xem lại). */
+export function ExamSubBar({ title, text, children }) {
+  return (
+    <div className="ielts-cd-subbar">
+      <div className="ielts-cd-subbar__copy">
+        <p className="ielts-cd-subbar__title">{title}</p>
+        {text && <p className="ielts-cd-subbar__text">{text}</p>}
+      </div>
+      {children && <div className="ielts-cd-subbar__actions">{children}</div>}
+    </div>
+  );
+}
+
+const QuestionPill = ({ it, onPick }) => (
+  <button
+    type="button"
+    className="ielts-q-pill"
+    data-answered={it.answered ? "true" : undefined}
+    data-flagged={it.flagged ? "true" : undefined}
+    data-current={it.current ? "true" : undefined}
+    aria-label={`Câu ${it.number}${it.answered ? ", đã trả lời" : ""}${it.flagged ? ", đã đánh dấu" : ""}`}
+    aria-current={it.current ? "true" : undefined}
+    onClick={() => onPick(it)}
+  >
+    {it.number}
+  </button>
+);
+
+/**
+ * Thanh điều hướng chân trang.
+ * - Có `parts`: kiểu IELTS thi máy (Part đang mở hiện đủ số câu, các Part khác thu gọn "đã làm / tổng").
+ * - Không có `parts`: danh sách câu hỏi phẳng như cũ.
+ */
+export function ExamNavigator({ items, parts, onPick, onPickPart, children }) {
   return (
     <footer className="ielts-footer">
-      <nav className="ielts-footer__nav" aria-label="Danh sách câu hỏi">
-        {items.map((it) => (
-          <button
-            key={it.key}
-            type="button"
-            className="ielts-q-pill"
-            data-answered={it.answered ? "true" : undefined}
-            data-flagged={it.flagged ? "true" : undefined}
-            data-current={it.current ? "true" : undefined}
-            aria-label={`Câu ${it.number}${it.answered ? ", đã trả lời" : ""}${it.flagged ? ", đã đánh dấu" : ""}`}
-            aria-current={it.current ? "true" : undefined}
-            onClick={() => onPick(it)}
-          >
-            {it.number}
-          </button>
-        ))}
+      <nav className="ielts-footer__nav ielts-cd-parts" aria-label="Danh sách câu hỏi">
+        {parts && parts.length > 0
+          ? parts.map((part) =>
+              part.active ? (
+                <div key={part.key} className="ielts-cd-part" data-active="true">
+                  <span className="ielts-cd-part__label">{part.label}</span>
+                  <div className="ielts-cd-part__nums">
+                    {part.items.map((it) => (
+                      <QuestionPill key={it.key} it={it} onPick={onPick} />
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <button
+                  key={part.key}
+                  type="button"
+                  className="ielts-cd-part"
+                  aria-label={`${part.label}, đã làm ${part.answered} trên ${part.items.length} câu`}
+                  onClick={() => onPickPart?.(part)}
+                >
+                  <span className="ielts-cd-part__label">{part.label}</span>
+                  <span className="ielts-cd-part__count">
+                    {part.answered} / {part.items.length}
+                  </span>
+                </button>
+              ),
+            )
+          : items.map((it) => <QuestionPill key={it.key} it={it} onPick={onPick} />)}
       </nav>
       <div className="ielts-legend" aria-hidden="true">
         <span><i data-k="answered" />Đã làm</span>

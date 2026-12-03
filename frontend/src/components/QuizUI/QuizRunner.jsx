@@ -3,6 +3,7 @@ import QuestionRenderer from "../QuestionRenderer";
 import { prepareShuffledQuestions } from "./quizShuffle";
 import {
   ExamHeader,
+  ExamSubBar,
   ExamNavigator,
   ConfirmSubmitModal,
   useExamPreferences,
@@ -10,6 +11,7 @@ import {
 import "../../styles/ielts-tokens.css";
 import "../../styles/ielts-utilities.css";
 import "../../styles/exam-shell.css";
+import "../../styles/ielts-cd.css";
 
 const EMPTY_ATTEMPT_STATE = Object.freeze({});
 const AUTO_SUBMIT_RETRY_DELAY = 3000;
@@ -34,6 +36,26 @@ const hasValue = (v) => {
   return true;
 };
 
+const isReadingQuestion = (q) =>
+  (q?.questionType || q?.question_type) === "reading" && Boolean(q?.readingContent || q?.reading_content);
+
+/** Mỗi bài Reading là một Part riêng; các câu thường liền nhau gom chung một Part. */
+const buildPartRanges = (questions) => {
+  const ranges = [];
+  questions.forEach((q, index) => {
+    const last = ranges[ranges.length - 1];
+    const reading = isReadingQuestion(q);
+    if (last && !reading && !last.reading) {
+      last.end = index;
+    } else {
+      ranges.push({ start: index, end: index, reading });
+    }
+  });
+  return ranges;
+};
+
+const formatRange = (from, to) => (from === to ? `${from}` : `${from}–${to}`);
+
 const QuizRunner = ({
   questions = [],
   headerText,
@@ -52,6 +74,7 @@ const QuizRunner = ({
   onAttemptStateChange,
   uiSettings = {},
   resultId = "",
+  onExit,
 }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [flaggedQuestionIds, setFlaggedQuestionIds] = useState([]);
@@ -341,7 +364,9 @@ const QuizRunner = ({
     }
   };
 
-  const shouldShowOnePerPage = onePerPage && displayedQuestions.length > 1;
+  const hasReading = displayedQuestions.some(isReadingQuestion);
+  const shouldShowOnePerPage =
+    (onePerPage || hasReading) && displayedQuestions.length > 1;
 
   const isAnswered = (q) =>
     hasValue(localAnswers[q.id] !== undefined ? localAnswers[q.id] : normalizedAnswers?.[q.id]);
@@ -370,6 +395,22 @@ const QuizRunner = ({
     current: i === currentIndex,
   }));
 
+  const partRanges = buildPartRanges(displayedQuestions);
+  const parts = partRanges.map((range, i) => {
+    const items = navItems.slice(range.start, range.end + 1);
+    return {
+      key: `part-${i}`,
+      label: partRanges.length > 1 ? `Part ${i + 1}` : "Câu hỏi",
+      items,
+      answered: items.filter((it) => it.answered).length,
+      active: currentIndex >= range.start && currentIndex <= range.end,
+      range,
+    };
+  });
+  const activePart = parts.find((part) => part.active) || parts[0];
+
+  const pickPart = (part) => pickQuestion(part.items[0]);
+
   const pickQuestion = (item) => {
     if (shouldShowOnePerPage) {
       changeCurrentIndex(item.index);
@@ -387,6 +428,26 @@ const QuizRunner = ({
     setConfirmOpen(false);
     onSubmit?.();
   };
+
+  const renderQuestion = (q, index, single) => (
+    <QuestionRenderer
+      key={single ? q?.id : undefined}
+      question={q}
+      showCorrectAnswer={single ? showCorrectAnswer || hasSubmitted : hasSubmitted}
+      hasSubmitted={hasSubmitted}
+      frozenAnswer={frozenAnswers?.[q.id]}
+      correctAnswers={correctAnswers}
+      initialAnswer={getInitialAnswerForQuestion(q)}
+      onAnswerChange={(questionId, answer) =>
+        handleAnswer(
+          questionId,
+          answer,
+          single ? getAttemptState() : getAttemptState(index),
+        )
+      }
+      {...(single ? { editable: questions?.visibleTo !== "everyone_record" } : {})}
+    />
+  );
 
   const renderQuestionCard = (q, index, single) => (
     <section
@@ -406,23 +467,7 @@ const QuizRunner = ({
         {renderFlagButton(q.id)}
       </div>
       <div className="ielts-qcard__body">
-        <QuestionRenderer
-          key={single ? q?.id : undefined}
-          question={q}
-          showCorrectAnswer={single ? showCorrectAnswer || hasSubmitted : hasSubmitted}
-          hasSubmitted={hasSubmitted}
-          frozenAnswer={frozenAnswers?.[q.id]}
-          correctAnswers={correctAnswers}
-          initialAnswer={getInitialAnswerForQuestion(q)}
-          onAnswerChange={(questionId, answer) =>
-            handleAnswer(
-              questionId,
-              answer,
-              single ? getAttemptState() : getAttemptState(index),
-            )
-          }
-          {...(single ? { editable: questions?.visibleTo !== "everyone_record" } : {})}
-        />
+        {renderQuestion(q, index, single)}
       </div>
     </section>
   );
@@ -436,9 +481,49 @@ const QuizRunner = ({
           ? "Automatic submission failed. Please retry manually."
           : null;
 
+  const currentQuestion = displayedQuestions[currentIndex];
+  const splitLayout =
+    isReadingQuestion(currentQuestion) && (shouldShowOnePerPage || total === 1);
+
+  const partFirst = activePart ? activePart.items[0]?.number : 1;
+  const partLast = activePart
+    ? activePart.items[activePart.items.length - 1]?.number
+    : total;
+  const subBarTitle = parts.length > 1 ? activePart?.label : "Câu hỏi";
+  const subBarText = splitLayout
+    ? `Đọc đoạn văn và trả lời câu hỏi ${formatRange(partFirst, partLast)}.`
+    : `Trả lời câu hỏi ${formatRange(partFirst, partLast)}.`;
+
+  const notices = (
+    <>
+      {statusMessage && (
+        <p
+          role="status"
+          aria-live="polite"
+          className="ielts-alert"
+          data-tone={autoSubmitStatus === "failed" ? "danger" : "info"}
+        >
+          {statusMessage}
+        </p>
+      )}
+
+      {hasSubmitted && (
+        <div className="ielts-result-banner">
+          <div>
+            <h2 className="ielts-result-banner__title">Kết quả làm bài</h2>
+            <p className="ielts-result-banner__sub">
+              Bạn có thể xem lại chi tiết đáp án bên dưới
+            </p>
+          </div>
+          <div className="ielts-result-banner__score">{scoreAfterSubmit}%</div>
+        </div>
+      )}
+    </>
+  );
+
   return (
     <div
-      className="ielts-exam ielts-shell"
+      className="ielts-exam ielts-shell ielts-cd"
       data-theme={prefs.theme === "light" ? undefined : prefs.theme}
       data-textsize={prefs.textSize}
     >
@@ -451,40 +536,39 @@ const QuizRunner = ({
         formatTime={formatTime}
         prefs={prefs}
         progressPct={progressPct}
-      />
+        onExit={onExit}
+      >
+        <ExamSubBar title={subBarTitle} text={subBarText}>
+          {splitLayout ? renderFlagButton(currentQuestion?.id) : null}
+        </ExamSubBar>
+      </ExamHeader>
 
-      <main className="ielts-shell__main">
-        <div className="ielts-container ielts-stack">
-          {statusMessage && (
-            <p
-              role="status"
-              aria-live="polite"
-              className="ielts-alert"
-              data-tone={autoSubmitStatus === "failed" ? "danger" : "info"}
-            >
-              {statusMessage}
-            </p>
+      {splitLayout ? (
+        <main className="ielts-shell__main" data-layout="split">
+          {(statusMessage || hasSubmitted) && (
+            <div className="ielts-cd-notices ielts-stack">{notices}</div>
           )}
+          <section
+            id={`q-${currentQuestion.id}`}
+            className="ielts-cd-split-host"
+            data-current="true"
+          >
+            {renderQuestion(currentQuestion, currentIndex, true)}
+          </section>
+        </main>
+      ) : (
+        <main className="ielts-shell__main">
+          <div className="ielts-container ielts-stack">
+            {notices}
 
-          {hasSubmitted && (
-            <div className="ielts-result-banner">
-              <div>
-                <h2 className="ielts-result-banner__title">Kết quả làm bài</h2>
-                <p className="ielts-result-banner__sub">
-                  Bạn có thể xem lại chi tiết đáp án bên dưới
-                </p>
-              </div>
-              <div className="ielts-result-banner__score">{scoreAfterSubmit}%</div>
-            </div>
-          )}
+            {shouldShowOnePerPage
+              ? renderQuestionCard(displayedQuestions[currentIndex], currentIndex, true)
+              : displayedQuestions.map((q, i) => renderQuestionCard(q, i, false))}
+          </div>
+        </main>
+      )}
 
-          {shouldShowOnePerPage
-            ? renderQuestionCard(displayedQuestions[currentIndex], currentIndex, true)
-            : displayedQuestions.map((q, i) => renderQuestionCard(q, i, false))}
-        </div>
-      </main>
-
-      <ExamNavigator items={navItems} onPick={pickQuestion}>
+      <ExamNavigator items={navItems} parts={parts} onPick={pickQuestion} onPickPart={pickPart}>
         {shouldShowOnePerPage && (
           <>
             <button

@@ -1,6 +1,6 @@
 // QuizPreviewWrapper.js
 import React, { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import quizService from "../services/quizService";
 import questionService from "../services/questionService";
 import QuizStartScreen from "../components/QuizUI/QuizStartScreen";
@@ -15,6 +15,11 @@ const createHttpError = (message, status) =>
 
 const QuizPreviewWrapper = () => {
   const { quizId } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  // Giao diện thi phủ kín màn hình nên cần lối thoát: admin quay lại trang trước, học viên về dashboard.
+  const handleExit = () =>
+    location.pathname.startsWith("/admin") ? navigate(-1) : navigate("/user");
   const [quiz, setQuiz] = useState(null);
   const [questions, setQuestions] = useState([]);
   const [hasStarted, setHasStarted] = useState(false);
@@ -384,6 +389,7 @@ const QuizPreviewWrapper = () => {
         uiSettings={quiz.uiSettings || {}}
         resultId={quizId}
         correctAnswers={correctAnswersArray}
+        onExit={handleExit}
       />
     );
   }
@@ -476,6 +482,7 @@ const QuizPreviewWrapper = () => {
         resultId={result?.id ?? quizId}
         scoreAfterSubmit={scoreAfterSubmit}
         correctAnswers={(result?.result || result)?.correctAnswers || []}
+        onExit={handleExit}
       />
     </div>
   );
