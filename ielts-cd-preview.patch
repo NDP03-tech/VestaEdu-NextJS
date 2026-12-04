@@ -1,0 +1,1203 @@
+From 8d1af2f59f76aa99bd8680047a00c0836f30f645 Mon Sep 17 00:00:00 2001
+From: claude <noreply@anthropic.com>
+Date: Thu, 3 Dec 2026 11:11:59 +0000
+Subject: [PATCH] feat(quiz): IELTS computer-delivered style for Quiz Preview
+
+---
+ frontend/src/components/QuizUI/ExamChrome.jsx | 101 ++++-
+ .../components/QuizUI/QuizRunner.cd.test.jsx  |  90 ++++
+ frontend/src/components/QuizUI/QuizRunner.jsx | 188 ++++++---
+ .../components/renderer/ReadingRenderer.js    | 387 +++++++++---------
+ frontend/src/pages/QuizPreviewWrapper.js      |   9 +-
+ frontend/src/styles/ielts-cd.css              | 191 +++++++++
+ 6 files changed, 703 insertions(+), 263 deletions(-)
+ create mode 100644 frontend/src/components/QuizUI/QuizRunner.cd.test.jsx
+ create mode 100644 frontend/src/styles/ielts-cd.css
+
+diff --git a/frontend/src/components/QuizUI/ExamChrome.jsx b/frontend/src/components/QuizUI/ExamChrome.jsx
+index 218a65f..0a3c4b9 100644
+--- a/frontend/src/components/QuizUI/ExamChrome.jsx
++++ b/frontend/src/components/QuizUI/ExamChrome.jsx
+@@ -62,9 +62,20 @@ export function ExamSettings({ prefs }) {
+   );
+ }
+ 
+-export function ExamHeader({ headerText, answered, total, hasTimer, secondsLeft, formatTime, prefs, progressPct }) {
++export function ExamHeader({
++  headerText,
++  answered,
++  total,
++  hasTimer,
++  secondsLeft,
++  formatTime,
++  prefs,
++  progressPct,
++  onExit,
++  children,
++}) {
+   return (
+-    <div className="ielts-sticky-top" style={{ position: "sticky", top: 0, zIndex: "var(--z-sticky, 20)" }}>
++    <div className="ielts-sticky-top">
+       <header className="ielts-header">
+         <div className="ielts-brand">
+           <span className="ielts-brand__mark" aria-hidden="true">V</span>
+@@ -84,35 +95,87 @@ export function ExamHeader({ headerText, answered, total, hasTimer, secondsLeft,
+             <div className="ielts-timer" data-state={timerState(secondsLeft)} role="timer" aria-label="Thời gian còn lại">
+               <ClockIcon />
+               <span className="tabular">{formatTime(secondsLeft)}</span>
++              <span className="ielts-timer__label">còn lại</span>
+             </div>
+           )}
+           <ExamSettings prefs={prefs} />
++          {onExit && (
++            <button type="button" className="ielts-cd-exit" onClick={onExit}>
++              Thoát
++            </button>
++          )}
+         </div>
+       </header>
+       <div className="ielts-progress" aria-hidden="true"><span style={{ width: `${progressPct}%` }} /></div>
++      {children}
+     </div>
+   );
+ }
+ 
+-export function ExamNavigator({ items, onPick, children }) {
++/** Thanh phụ kiểu IELTS: "Part 1" + dòng hướng dẫn, bên phải là nút phụ (vd. đánh dấu xem lại). */
++export function ExamSubBar({ title, text, children }) {
++  return (
++    <div className="ielts-cd-subbar">
++      <div className="ielts-cd-subbar__copy">
++        <p className="ielts-cd-subbar__title">{title}</p>
++        {text && <p className="ielts-cd-subbar__text">{text}</p>}
++      </div>
++      {children && <div className="ielts-cd-subbar__actions">{children}</div>}
++    </div>
++  );
++}
++
++const QuestionPill = ({ it, onPick }) => (
++  <button
++    type="button"
++    className="ielts-q-pill"
++    data-answered={it.answered ? "true" : undefined}
++    data-flagged={it.flagged ? "true" : undefined}
++    data-current={it.current ? "true" : undefined}
++    aria-label={`Câu ${it.number}${it.answered ? ", đã trả lời" : ""}${it.flagged ? ", đã đánh dấu" : ""}`}
++    aria-current={it.current ? "true" : undefined}
++    onClick={() => onPick(it)}
++  >
++    {it.number}
++  </button>
++);
++
++/**
++ * Thanh điều hướng chân trang.
++ * - Có `parts`: kiểu IELTS thi máy (Part đang mở hiện đủ số câu, các Part khác thu gọn "đã làm / tổng").
++ * - Không có `parts`: danh sách câu hỏi phẳng như cũ.
++ */
++export function ExamNavigator({ items, parts, onPick, onPickPart, children }) {
+   return (
+     <footer className="ielts-footer">
+-      <nav className="ielts-footer__nav" aria-label="Danh sách câu hỏi">
+-        {items.map((it) => (
+-          <button
+-            key={it.key}
+-            type="button"
+-            className="ielts-q-pill"
+-            data-answered={it.answered ? "true" : undefined}
+-            data-flagged={it.flagged ? "true" : undefined}
+-            data-current={it.current ? "true" : undefined}
+-            aria-label={`Câu ${it.number}${it.answered ? ", đã trả lời" : ""}${it.flagged ? ", đã đánh dấu" : ""}`}
+-            aria-current={it.current ? "true" : undefined}
+-            onClick={() => onPick(it)}
+-          >
+-            {it.number}
+-          </button>
+-        ))}
++      <nav className="ielts-footer__nav ielts-cd-parts" aria-label="Danh sách câu hỏi">
++        {parts && parts.length > 0
++          ? parts.map((part) =>
++              part.active ? (
++                <div key={part.key} className="ielts-cd-part" data-active="true">
++                  <span className="ielts-cd-part__label">{part.label}</span>
++                  <div className="ielts-cd-part__nums">
++                    {part.items.map((it) => (
++                      <QuestionPill key={it.key} it={it} onPick={onPick} />
++                    ))}
++                  </div>
++                </div>
++              ) : (
++                <button
++                  key={part.key}
++                  type="button"
++                  className="ielts-cd-part"
++                  aria-label={`${part.label}, đã làm ${part.answered} trên ${part.items.length} câu`}
++                  onClick={() => onPickPart?.(part)}
++                >
++                  <span className="ielts-cd-part__label">{part.label}</span>
++                  <span className="ielts-cd-part__count">
++                    {part.answered} / {part.items.length}
++                  </span>
++                </button>
++              ),
++            )
++          : items.map((it) => <QuestionPill key={it.key} it={it} onPick={onPick} />)}
+       </nav>
+       <div className="ielts-legend" aria-hidden="true">
+         <span><i data-k="answered" />Đã làm</span>
+diff --git a/frontend/src/components/QuizUI/QuizRunner.cd.test.jsx b/frontend/src/components/QuizUI/QuizRunner.cd.test.jsx
+new file mode 100644
+index 0000000..dabde8f
+--- /dev/null
++++ b/frontend/src/components/QuizUI/QuizRunner.cd.test.jsx
+@@ -0,0 +1,90 @@
++import React from "react";
++import { fireEvent, render, screen, within } from "@testing-library/react";
++import QuizRunner from "./QuizRunner";
++
++jest.mock("../QuestionRenderer", () => ({
++  __esModule: true,
++  default: ({ question }) =>
++    require("react").createElement(
++      "div",
++      { "data-testid": "rendered-question" },
++      String(question.id),
++    ),
++}));
++
++const reading = (id) => ({
++  id,
++  question_type: "reading",
++  readingContent: "<p>Passage</p>",
++});
++const mcq = (id) => ({ id, question_type: "multiple-choice" });
++
++const renderRunner = (questions, props = {}) =>
++  render(
++    <QuizRunner
++      questions={questions}
++      resultId="attempt-cd"
++      onAnswerChange={() => {}}
++      onSubmit={() => {}}
++      {...props}
++    />,
++  );
++
++describe("QuizRunner IELTS computer-delivered layout", () => {
++  it("groups questions into Parts and collapses the inactive ones", () => {
++    renderRunner([mcq(1), mcq(2), reading(3), mcq(4)]);
++
++    const nav = screen.getByRole("navigation", { name: "Danh sách câu hỏi" });
++    // Part 1 (câu 1-2) đang mở: hiện đủ số câu
++    expect(within(nav).getByText("Part 1")).toBeInTheDocument();
++    expect(within(nav).getByRole("button", { name: /^Câu 2/ })).toBeInTheDocument();
++    // Part 2 và 3 thu gọn, chỉ hiện "đã làm / tổng"
++    expect(
++      within(nav).getByRole("button", { name: "Part 2, đã làm 0 trên 1 câu" }),
++    ).toBeInTheDocument();
++    expect(within(nav).queryByRole("button", { name: /^Câu 3/ })).toBeNull();
++
++    fireEvent.click(
++      within(nav).getByRole("button", { name: "Part 2, đã làm 0 trên 1 câu" }),
++    );
++    expect(screen.getByText("Đọc đoạn văn và trả lời câu hỏi 3.")).toBeInTheDocument();
++  });
++
++  it("renders a Reading question full-width without the question card", () => {
++    const { container } = renderRunner([reading(7)]);
++
++    expect(container.querySelector('[data-layout="split"]')).not.toBeNull();
++    expect(container.querySelector(".ielts-qcard")).toBeNull();
++    expect(screen.getByTestId("rendered-question")).toHaveTextContent("7");
++    // Nút đánh dấu xem lại chuyển lên thanh phụ
++    expect(
++      screen.getByRole("button", { name: "Mark question for review" }),
++    ).toBeInTheDocument();
++  });
++
++  it("keeps the normal question card for non-reading quizzes", () => {
++    const { container } = renderRunner([mcq(1), mcq(2)]);
++
++    expect(container.querySelector('[data-layout="split"]')).toBeNull();
++    expect(container.querySelectorAll(".ielts-qcard")).toHaveLength(2);
++    expect(screen.getByText("Trả lời câu hỏi 1–2.")).toBeInTheDocument();
++  });
++
++  it("shows an exit button only when onExit is provided", () => {
++    const onExit = jest.fn();
++    const { rerender } = renderRunner([mcq(1)]);
++    expect(screen.queryByRole("button", { name: "Thoát" })).toBeNull();
++
++    rerender(
++      <QuizRunner
++        questions={[mcq(1)]}
++        resultId="attempt-cd"
++        onAnswerChange={() => {}}
++        onSubmit={() => {}}
++        onExit={onExit}
++      />,
++    );
++    fireEvent.click(screen.getByRole("button", { name: "Thoát" }));
++    expect(onExit).toHaveBeenCalledTimes(1);
++  });
++});
+diff --git a/frontend/src/components/QuizUI/QuizRunner.jsx b/frontend/src/components/QuizUI/QuizRunner.jsx
+index 8d87f80..f9aeaeb 100644
+--- a/frontend/src/components/QuizUI/QuizRunner.jsx
++++ b/frontend/src/components/QuizUI/QuizRunner.jsx
+@@ -3,6 +3,7 @@ import QuestionRenderer from "../QuestionRenderer";
+ import { prepareShuffledQuestions } from "./quizShuffle";
+ import {
+   ExamHeader,
++  ExamSubBar,
+   ExamNavigator,
+   ConfirmSubmitModal,
+   useExamPreferences,
+@@ -10,6 +11,7 @@ import {
+ import "../../styles/ielts-tokens.css";
+ import "../../styles/ielts-utilities.css";
+ import "../../styles/exam-shell.css";
++import "../../styles/ielts-cd.css";
+ 
+ const EMPTY_ATTEMPT_STATE = Object.freeze({});
+ const AUTO_SUBMIT_RETRY_DELAY = 3000;
+@@ -34,6 +36,26 @@ const hasValue = (v) => {
+   return true;
+ };
+ 
++const isReadingQuestion = (q) =>
++  (q?.questionType || q?.question_type) === "reading" && Boolean(q?.readingContent || q?.reading_content);
++
++/** Mỗi bài Reading là một Part riêng; các câu thường liền nhau gom chung một Part. */
++const buildPartRanges = (questions) => {
++  const ranges = [];
++  questions.forEach((q, index) => {
++    const last = ranges[ranges.length - 1];
++    const reading = isReadingQuestion(q);
++    if (last && !reading && !last.reading) {
++      last.end = index;
++    } else {
++      ranges.push({ start: index, end: index, reading });
++    }
++  });
++  return ranges;
++};
++
++const formatRange = (from, to) => (from === to ? `${from}` : `${from}–${to}`);
++
+ const QuizRunner = ({
+   questions = [],
+   headerText,
+@@ -52,6 +74,7 @@ const QuizRunner = ({
+   onAttemptStateChange,
+   uiSettings = {},
+   resultId = "",
++  onExit,
+ }) => {
+   const [currentIndex, setCurrentIndex] = useState(0);
+   const [flaggedQuestionIds, setFlaggedQuestionIds] = useState([]);
+@@ -341,7 +364,9 @@ const QuizRunner = ({
+     }
+   };
+ 
+-  const shouldShowOnePerPage = onePerPage && displayedQuestions.length > 1;
++  const hasReading = displayedQuestions.some(isReadingQuestion);
++  const shouldShowOnePerPage =
++    (onePerPage || hasReading) && displayedQuestions.length > 1;
+ 
+   const isAnswered = (q) =>
+     hasValue(localAnswers[q.id] !== undefined ? localAnswers[q.id] : normalizedAnswers?.[q.id]);
+@@ -370,6 +395,22 @@ const QuizRunner = ({
+     current: i === currentIndex,
+   }));
+ 
++  const partRanges = buildPartRanges(displayedQuestions);
++  const parts = partRanges.map((range, i) => {
++    const items = navItems.slice(range.start, range.end + 1);
++    return {
++      key: `part-${i}`,
++      label: partRanges.length > 1 ? `Part ${i + 1}` : "Câu hỏi",
++      items,
++      answered: items.filter((it) => it.answered).length,
++      active: currentIndex >= range.start && currentIndex <= range.end,
++      range,
++    };
++  });
++  const activePart = parts.find((part) => part.active) || parts[0];
++
++  const pickPart = (part) => pickQuestion(part.items[0]);
++
+   const pickQuestion = (item) => {
+     if (shouldShowOnePerPage) {
+       changeCurrentIndex(item.index);
+@@ -388,6 +429,26 @@ const QuizRunner = ({
+     onSubmit?.();
+   };
+ 
++  const renderQuestion = (q, index, single) => (
++    <QuestionRenderer
++      key={single ? q?.id : undefined}
++      question={q}
++      showCorrectAnswer={single ? showCorrectAnswer || hasSubmitted : hasSubmitted}
++      hasSubmitted={hasSubmitted}
++      frozenAnswer={frozenAnswers?.[q.id]}
++      correctAnswers={correctAnswers}
++      initialAnswer={getInitialAnswerForQuestion(q)}
++      onAnswerChange={(questionId, answer) =>
++        handleAnswer(
++          questionId,
++          answer,
++          single ? getAttemptState() : getAttemptState(index),
++        )
++      }
++      {...(single ? { editable: questions?.visibleTo !== "everyone_record" } : {})}
++    />
++  );
++
+   const renderQuestionCard = (q, index, single) => (
+     <section
+       key={single ? undefined : q.id ?? index}
+@@ -406,23 +467,7 @@ const QuizRunner = ({
+         {renderFlagButton(q.id)}
+       </div>
+       <div className="ielts-qcard__body">
+-        <QuestionRenderer
+-          key={single ? q?.id : undefined}
+-          question={q}
+-          showCorrectAnswer={single ? showCorrectAnswer || hasSubmitted : hasSubmitted}
+-          hasSubmitted={hasSubmitted}
+-          frozenAnswer={frozenAnswers?.[q.id]}
+-          correctAnswers={correctAnswers}
+-          initialAnswer={getInitialAnswerForQuestion(q)}
+-          onAnswerChange={(questionId, answer) =>
+-            handleAnswer(
+-              questionId,
+-              answer,
+-              single ? getAttemptState() : getAttemptState(index),
+-            )
+-          }
+-          {...(single ? { editable: questions?.visibleTo !== "everyone_record" } : {})}
+-        />
++        {renderQuestion(q, index, single)}
+       </div>
+     </section>
+   );
+@@ -436,9 +481,49 @@ const QuizRunner = ({
+           ? "Automatic submission failed. Please retry manually."
+           : null;
+ 
++  const currentQuestion = displayedQuestions[currentIndex];
++  const splitLayout =
++    isReadingQuestion(currentQuestion) && (shouldShowOnePerPage || total === 1);
++
++  const partFirst = activePart ? activePart.items[0]?.number : 1;
++  const partLast = activePart
++    ? activePart.items[activePart.items.length - 1]?.number
++    : total;
++  const subBarTitle = parts.length > 1 ? activePart?.label : "Câu hỏi";
++  const subBarText = splitLayout
++    ? `Đọc đoạn văn và trả lời câu hỏi ${formatRange(partFirst, partLast)}.`
++    : `Trả lời câu hỏi ${formatRange(partFirst, partLast)}.`;
++
++  const notices = (
++    <>
++      {statusMessage && (
++        <p
++          role="status"
++          aria-live="polite"
++          className="ielts-alert"
++          data-tone={autoSubmitStatus === "failed" ? "danger" : "info"}
++        >
++          {statusMessage}
++        </p>
++      )}
++
++      {hasSubmitted && (
++        <div className="ielts-result-banner">
++          <div>
++            <h2 className="ielts-result-banner__title">Kết quả làm bài</h2>
++            <p className="ielts-result-banner__sub">
++              Bạn có thể xem lại chi tiết đáp án bên dưới
++            </p>
++          </div>
++          <div className="ielts-result-banner__score">{scoreAfterSubmit}%</div>
++        </div>
++      )}
++    </>
++  );
++
+   return (
+     <div
+-      className="ielts-exam ielts-shell"
++      className="ielts-exam ielts-shell ielts-cd"
+       data-theme={prefs.theme === "light" ? undefined : prefs.theme}
+       data-textsize={prefs.textSize}
+     >
+@@ -451,40 +536,39 @@ const QuizRunner = ({
+         formatTime={formatTime}
+         prefs={prefs}
+         progressPct={progressPct}
+-      />
+-
+-      <main className="ielts-shell__main">
+-        <div className="ielts-container ielts-stack">
+-          {statusMessage && (
+-            <p
+-              role="status"
+-              aria-live="polite"
+-              className="ielts-alert"
+-              data-tone={autoSubmitStatus === "failed" ? "danger" : "info"}
+-            >
+-              {statusMessage}
+-            </p>
+-          )}
+-
+-          {hasSubmitted && (
+-            <div className="ielts-result-banner">
+-              <div>
+-                <h2 className="ielts-result-banner__title">Kết quả làm bài</h2>
+-                <p className="ielts-result-banner__sub">
+-                  Bạn có thể xem lại chi tiết đáp án bên dưới
+-                </p>
+-              </div>
+-              <div className="ielts-result-banner__score">{scoreAfterSubmit}%</div>
+-            </div>
++        onExit={onExit}
++      >
++        <ExamSubBar title={subBarTitle} text={subBarText}>
++          {splitLayout ? renderFlagButton(currentQuestion?.id) : null}
++        </ExamSubBar>
++      </ExamHeader>
++
++      {splitLayout ? (
++        <main className="ielts-shell__main" data-layout="split">
++          {(statusMessage || hasSubmitted) && (
++            <div className="ielts-cd-notices ielts-stack">{notices}</div>
+           )}
+-
+-          {shouldShowOnePerPage
+-            ? renderQuestionCard(displayedQuestions[currentIndex], currentIndex, true)
+-            : displayedQuestions.map((q, i) => renderQuestionCard(q, i, false))}
+-        </div>
+-      </main>
+-
+-      <ExamNavigator items={navItems} onPick={pickQuestion}>
++          <section
++            id={`q-${currentQuestion.id}`}
++            className="ielts-cd-split-host"
++            data-current="true"
++          >
++            {renderQuestion(currentQuestion, currentIndex, true)}
++          </section>
++        </main>
++      ) : (
++        <main className="ielts-shell__main">
++          <div className="ielts-container ielts-stack">
++            {notices}
++
++            {shouldShowOnePerPage
++              ? renderQuestionCard(displayedQuestions[currentIndex], currentIndex, true)
++              : displayedQuestions.map((q, i) => renderQuestionCard(q, i, false))}
++          </div>
++        </main>
++      )}
++
++      <ExamNavigator items={navItems} parts={parts} onPick={pickQuestion} onPickPart={pickPart}>
+         {shouldShowOnePerPage && (
+           <>
+             <button
+diff --git a/frontend/src/components/renderer/ReadingRenderer.js b/frontend/src/components/renderer/ReadingRenderer.js
+index 00d5f04..950f0e3 100644
+--- a/frontend/src/components/renderer/ReadingRenderer.js
++++ b/frontend/src/components/renderer/ReadingRenderer.js
+@@ -1,13 +1,5 @@
+-import React, { useState, useEffect, useRef } from "react";
+-import { Button, Progress, Tooltip, message } from "antd";
+-import {
+-  FontSizeOutlined,
+-  ColumnWidthOutlined,
+-  CheckCircleOutlined,
+-  SyncOutlined,
+-  FullscreenOutlined,
+-  FullscreenExitOutlined,
+-} from "@ant-design/icons";
++import React, { useState, useEffect, useRef, useCallback } from "react";
++import { Tooltip } from "antd";
+ import "./ReadingRenderer.css";
+ 
+ const ReadingRenderer = ({
+@@ -21,11 +13,14 @@ const ReadingRenderer = ({
+   editable = true,
+ }) => {
+   const [answers, setAnswers] = useState(initialAnswer || {});
+-  const [fontSize, setFontSize] = useState(18);
+-  const [splitRatio, setSplitRatio] = useState(60);
+-  const [isFullscreen, setIsFullscreen] = useState(false);
++  const [splitRatio, setSplitRatio] = useState(50);
++  const [mobileTab, setMobileTab] = useState("passage");
+   const [shuffledOptions, setShuffledOptions] = useState({});
+-  const containerRef = useRef(null);
++  const [hlTool, setHlTool] = useState(null);
++  const splitRef = useRef(null);
++  const passagePaneRef = useRef(null);
++  const passageRef = useRef(null);
++  const draggingRef = useRef(false);
+ 
+   useEffect(() => {
+     if (
+@@ -60,22 +55,6 @@ const ReadingRenderer = ({
+     return {};
+   };
+ 
+-  const calculateProgress = () => {
+-    const gapsCount = Array.isArray(question?.gaps) ? question.gaps.length : 0;
+-    const dropdownsCount = Array.isArray(question?.dropdowns)
+-      ? question.dropdowns.length
+-      : 0;
+-    const hintsCount = Array.isArray(question?.hintWords)
+-      ? question.hintWords.length
+-      : 0;
+-    const totalGaps = gapsCount + dropdownsCount + hintsCount;
+-    if (totalGaps === 0) return 0;
+-    const filledGaps = Object.values(answers).filter(
+-      (val) => typeof val === "string" && val.trim()
+-    ).length;
+-    return Math.round((filledGaps / totalGaps) * 100);
+-  };
+-
+   const shuffleArray = (array) => {
+     const shuffled = [...array];
+     for (let i = shuffled.length - 1; i > 0; i--) {
+@@ -85,19 +64,6 @@ const ReadingRenderer = ({
+     return shuffled;
+   };
+ 
+-  const toggleFullscreen = () => {
+-    if (!isFullscreen) {
+-      if (containerRef.current?.requestFullscreen) {
+-        containerRef.current.requestFullscreen();
+-      }
+-    } else {
+-      if (document.exitFullscreen) {
+-        document.exitFullscreen();
+-      }
+-    }
+-    setIsFullscreen(!isFullscreen);
+-  };
+-
+   const parseQuestionText = () => {
+     const container = document.createElement("div");
+     container.innerHTML = question.question_text;
+@@ -208,7 +174,7 @@ const ReadingRenderer = ({
+                     style={{
+                       margin: "0 4px",
+                       padding: "6px 10px",
+-                      fontSize: `${fontSize}px`,
++                      fontSize: "1em",
+                       ...getStyle(index),
+                     }}
+                     disabled={!editable}
+@@ -249,7 +215,7 @@ const ReadingRenderer = ({
+                         maxWidth: 160,
+                         margin: "0 4px",
+                         padding: "6px 10px",
+-                        fontSize: `${fontSize}px`,
++                        fontSize: "1em",
+                         borderColor: hintData ? "var(--result-unanswered-text)" : undefined,
+                         ...getStyle(index),
+                       }}
+@@ -283,7 +249,7 @@ const ReadingRenderer = ({
+                       maxWidth: 150,
+                       margin: "0 4px",
+                       padding: "6px 10px",
+-                      fontSize: `${fontSize}px`,
++                      fontSize: "1em",
+                       ...getStyle(index),
+                     }}
+                     disabled={!editable}
+@@ -324,160 +290,199 @@ const ReadingRenderer = ({
+     return walkNodes(container);
+   };
+ 
+-  const progress = calculateProgress();
++  // ---------- Chia đôi màn hình: kéo thanh phân cách ----------
++  const clampRatio = (value) => Math.min(75, Math.max(25, Math.round(value)));
++  const onDividerPointerDown = (e) => {
++    draggingRef.current = true;
++    e.currentTarget.setPointerCapture?.(e.pointerId);
++  };
++  const onDividerPointerMove = (e) => {
++    if (!draggingRef.current || !splitRef.current) return;
++    const rect = splitRef.current.getBoundingClientRect();
++    setSplitRatio(clampRatio(((e.clientX - rect.left) / rect.width) * 100));
++  };
++  const onDividerPointerUp = () => {
++    draggingRef.current = false;
++  };
++  const onDividerKeyDown = (e) => {
++    if (e.key === "ArrowLeft") {
++      e.preventDefault();
++      setSplitRatio((r) => clampRatio(r - 5));
++    } else if (e.key === "ArrowRight") {
++      e.preventDefault();
++      setSplitRatio((r) => clampRatio(r + 5));
++    }
++  };
++
++  // ---------- Highlight văn bản trong bài đọc (như bản thi máy) ----------
++  const toolPosition = (rect) => {
++    const pane = passagePaneRef.current;
++    const paneRect = pane.getBoundingClientRect();
++    return {
++      x: rect.left - paneRect.left + pane.scrollLeft + rect.width / 2,
++      y: Math.max(4, rect.top - paneRect.top + pane.scrollTop - 46),
++    };
++  };
++
++  const handlePassageMouseUp = (e) => {
++    const root = passageRef.current;
++    const selection = window.getSelection?.();
++    if (!root || !selection || !passagePaneRef.current) return;
++
++    if (
++      !selection.isCollapsed &&
++      selection.rangeCount > 0 &&
++      root.contains(selection.anchorNode) &&
++      root.contains(selection.focusNode)
++    ) {
++      const range = selection.getRangeAt(0).cloneRange();
++      setHlTool({ mode: "add", range, ...toolPosition(range.getBoundingClientRect()) });
++      return;
++    }
++
++    const mark = e.target?.closest?.(".ielts-hl");
++    if (mark && root.contains(mark)) {
++      setHlTool({ mode: "clear", el: mark, ...toolPosition(mark.getBoundingClientRect()) });
++      return;
++    }
++    setHlTool(null);
++  };
++
++  const applyHighlight = () => {
++    const root = passageRef.current;
++    const range = hlTool?.range;
++    if (!root || !range) return;
++
++    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
++    const nodes = [];
++    while (walker.nextNode()) {
++      const node = walker.currentNode;
++      if (range.intersectsNode(node) && !node.parentElement?.closest(".ielts-hl")) {
++        nodes.push(node);
++      }
++    }
++
++    nodes.forEach((node) => {
++      let start = 0;
++      let end = node.nodeValue.length;
++      if (node === range.startContainer) start = range.startOffset;
++      if (node === range.endContainer) end = range.endOffset;
++      if (start >= end || !node.nodeValue.slice(start, end).trim()) return;
++
++      const middle = start > 0 ? node.splitText(start) : node;
++      if (end - start < middle.nodeValue.length) middle.splitText(end - start);
++
++      const mark = document.createElement("mark");
++      mark.className = "ielts-hl";
++      mark.dataset.color = "yellow";
++      middle.parentNode.insertBefore(mark, middle);
++      mark.appendChild(middle);
++    });
++
++    window.getSelection()?.removeAllRanges();
++    setHlTool(null);
++  };
++
++  const clearHighlight = () => {
++    const mark = hlTool?.el;
++    if (mark?.parentNode) {
++      const parent = mark.parentNode;
++      while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
++      parent.removeChild(mark);
++      parent.normalize();
++    }
++    setHlTool(null);
++  };
++
++  const closeToolOnEscape = useCallback((e) => {
++    if (e.key === "Escape") setHlTool(null);
++  }, []);
++  useEffect(() => {
++    document.addEventListener("keydown", closeToolOnEscape);
++    return () => document.removeEventListener("keydown", closeToolOnEscape);
++  }, [closeToolOnEscape]);
+ 
+   return (
+-    <div
+-      ref={containerRef}
+-      className={`reading-container ${isFullscreen ? "fullscreen-mode" : ""}`}
+-      style={{ padding: "16px", maxWidth: "1800px", margin: "0 auto" }}
+-    >
+-      <div className="reading-controls">
+-        <div className="controls-left">
+-          <Tooltip title="Completion Progress">
++    <div className="ielts-cd-split-wrap">
++      <div className="ielts-cd-tabs" role="tablist" aria-label="Chuyển giữa bài đọc và câu hỏi">
++        <button
++          type="button"
++          role="tab"
++          aria-selected={mobileTab === "passage"}
++          onClick={() => setMobileTab("passage")}
++        >
++          Bài đọc
++        </button>
++        <button
++          type="button"
++          role="tab"
++          aria-selected={mobileTab === "questions"}
++          onClick={() => setMobileTab("questions")}
++        >
++          Câu hỏi
++        </button>
++      </div>
++
++      <div
++        ref={splitRef}
++        className="ielts-split-layout ielts-cd-split"
++        style={{ "--cd-cols": `${splitRatio}fr 10px ${100 - splitRatio}fr` }}
++      >
++        <div
++          ref={passagePaneRef}
++          className="ielts-pane ielts-pane--passage"
++          data-mobile-hidden={mobileTab !== "passage" ? "true" : undefined}
++          style={{ position: "relative" }}
++          onScroll={() => setHlTool(null)}
++        >
++          <div
++            ref={passageRef}
++            className="ielts-passage-body"
++            onMouseUp={handlePassageMouseUp}
++            dangerouslySetInnerHTML={{ __html: question.readingContent }}
++          />
++          {hlTool && (
+             <div
+-              style={{
+-                display: "flex",
+-                alignItems: "center",
+-                gap: 12,
+-                minWidth: 200,
+-              }}
++              className="ielts-hl-toolbar"
++              style={{ left: hlTool.x, top: hlTool.y, transform: "translateX(-50%)" }}
++              onMouseDown={(e) => e.preventDefault()}
+             >
+-              <Progress
+-                percent={progress}
+-                size="small"
+-                strokeColor={{
+-                  "0%": "var(--brand-primary)",
+-                  "100%": "var(--result-correct-text)",
+-                }}
+-                format={(percent) => (
+-                  <span style={{ fontSize: 12, fontWeight: 600 }}>
+-                    {percent}%
+-                  </span>
+-                )}
+-              />
++              {hlTool.mode === "add" ? (
++                <button type="button" className="ielts-btn" onClick={applyHighlight}>
++                  Highlight
++                </button>
++              ) : (
++                <button type="button" className="ielts-btn" onClick={clearHighlight}>
++                  Bỏ highlight
++                </button>
++              )}
+             </div>
+-          </Tooltip>
++          )}
+         </div>
+ 
+-        <div className="controls-right">
+-          <Tooltip title="Decrease font size">
+-            <Button
+-              icon={<FontSizeOutlined />}
+-              size="small"
+-              onClick={() => setFontSize(Math.max(14, fontSize - 2))}
+-            >
+-              A-
+-            </Button>
+-          </Tooltip>
+-
+-          <Tooltip title="Increase font size">
+-            <Button
+-              icon={<FontSizeOutlined />}
+-              size="small"
+-              onClick={() => setFontSize(Math.min(26, fontSize + 2))}
+-            >
+-              A+
+-            </Button>
+-          </Tooltip>
+-
+-          <Tooltip title="Adjust column width">
+-            <Button
+-              icon={<ColumnWidthOutlined />}
+-              size="small"
+-              onClick={() =>
+-                setSplitRatio(
+-                  splitRatio === 60 ? 50 : splitRatio === 50 ? 70 : 60
+-                )
+-              }
+-            >
+-              {splitRatio}%
+-            </Button>
+-          </Tooltip>
+-
+-          <Tooltip title="Reset font size">
+-            <Button
+-              icon={<SyncOutlined />}
+-              size="small"
+-              onClick={() => {
+-                setFontSize(18);
+-                setSplitRatio(60);
+-                message.success("Settings reset");
+-              }}
+-            >
+-              Reset
+-            </Button>
+-          </Tooltip>
+-
+-          <Tooltip
+-            title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+-          >
+-            <Button
+-              icon={
+-                isFullscreen ? (
+-                  <FullscreenExitOutlined />
+-                ) : (
+-                  <FullscreenOutlined />
+-                )
+-              }
+-              size="small"
+-              onClick={toggleFullscreen}
+-            />
+-          </Tooltip>
+-        </div>
+-      </div>
++        <div
++          className="ielts-divider-handle"
++          role="separator"
++          aria-orientation="vertical"
++          aria-label="Kéo để đổi độ rộng bài đọc và câu hỏi"
++          aria-valuemin={25}
++          aria-valuemax={75}
++          aria-valuenow={splitRatio}
++          tabIndex={0}
++          onPointerDown={onDividerPointerDown}
++          onPointerMove={onDividerPointerMove}
++          onPointerUp={onDividerPointerUp}
++          onPointerCancel={onDividerPointerUp}
++          onKeyDown={onDividerKeyDown}
++        />
+ 
+-      <table className="reading-table">
+-        <thead>
+-          <tr>
+-            <th
+-              className="reading-table-header"
+-              style={{ width: `${splitRatio}%` }}
+-            >
+-              📖 Reading Passage
+-            </th>
+-            <th
+-              className="reading-table-header"
+-              style={{ width: `${100 - splitRatio}%` }}
+-            >
+-              ✍️ Questions (
+-              {Object.keys(question?.gaps?.correct_answers || {}).length} gaps)
+-            </th>
+-          </tr>
+-        </thead>
+-        <tbody>
+-          <tr>
+-            <td className="reading-cell">
+-              <div
+-                className="scrollable-left"
+-                style={{ fontSize: `${fontSize}px` }}
+-                dangerouslySetInnerHTML={{ __html: question.readingContent }}
+-              />
+-            </td>
+-            <td className="reading-cell">
+-              <div
+-                className="scrollable-right"
+-                style={{ fontSize: `${fontSize}px` }}
+-              >
+-                <div className="rendered-question">{parseQuestionText()}</div>
+-              </div>
+-            </td>
+-          </tr>
+-        </tbody>
+-      </table>
+-
+-      {editable && (
+-        <div className="reading-footer">
+-          <div className="footer-info">
+-            <CheckCircleOutlined style={{ color: "var(--result-correct-text)" }} />
+-            <span>
+-              Fill in all{" "}
+-              {Object.keys(question?.gaps?.correct_answers || {}).length} gaps
+-              to complete
+-            </span>
+-          </div>
++        <div
++          className="ielts-pane ielts-pane--question"
++          data-mobile-hidden={mobileTab !== "questions" ? "true" : undefined}
++        >
++          <div className="ielts-qpane-body rendered-question">{parseQuestionText()}</div>
+         </div>
+-      )}
++      </div>
+     </div>
+   );
+ };
+diff --git a/frontend/src/pages/QuizPreviewWrapper.js b/frontend/src/pages/QuizPreviewWrapper.js
+index bfb8994..39bb914 100644
+--- a/frontend/src/pages/QuizPreviewWrapper.js
++++ b/frontend/src/pages/QuizPreviewWrapper.js
+@@ -1,6 +1,6 @@
+ // QuizPreviewWrapper.js
+ import React, { useEffect, useRef, useState } from "react";
+-import { useParams } from "react-router-dom";
++import { useParams, useNavigate, useLocation } from "react-router-dom";
+ import quizService from "../services/quizService";
+ import questionService from "../services/questionService";
+ import QuizStartScreen from "../components/QuizUI/QuizStartScreen";
+@@ -15,6 +15,11 @@ const createHttpError = (message, status) =>
+ 
+ const QuizPreviewWrapper = () => {
+   const { quizId } = useParams();
++  const navigate = useNavigate();
++  const location = useLocation();
++  // Giao diện thi phủ kín màn hình nên cần lối thoát: admin quay lại trang trước, học viên về dashboard.
++  const handleExit = () =>
++    location.pathname.startsWith("/admin") ? navigate(-1) : navigate("/user");
+   const [quiz, setQuiz] = useState(null);
+   const [questions, setQuestions] = useState([]);
+   const [hasStarted, setHasStarted] = useState(false);
+@@ -384,6 +389,7 @@ const QuizPreviewWrapper = () => {
+         uiSettings={quiz.uiSettings || {}}
+         resultId={quizId}
+         correctAnswers={correctAnswersArray}
++        onExit={handleExit}
+       />
+     );
+   }
+@@ -476,6 +482,7 @@ const QuizPreviewWrapper = () => {
+         resultId={result?.id ?? quizId}
+         scoreAfterSubmit={scoreAfterSubmit}
+         correctAnswers={(result?.result || result)?.correctAnswers || []}
++        onExit={handleExit}
+       />
+     </div>
+   );
+diff --git a/frontend/src/styles/ielts-cd.css b/frontend/src/styles/ielts-cd.css
+new file mode 100644
+index 0000000..48e6f8c
+--- /dev/null
++++ b/frontend/src/styles/ielts-cd.css
+@@ -0,0 +1,191 @@
++/* =====================================================================
++   IELTS COMPUTER-DELIVERED SKIN  →  src/styles/ielts-cd.css
++   Giao diện "thi máy": toàn màn hình, thanh header tối, thanh Part,
++   bài đọc | câu hỏi chia đôi có thanh kéo, chân trang chọn câu theo Part.
++   Chỉ dùng token của ielts-tokens.css; mọi selector nằm dưới .ielts-cd.
++   ===================================================================== */
++
++.ielts-exam.ielts-cd {
++  --header-h: 52px;
++  --footer-h: 64px;
++  --cd-chrome-bg: #151515;
++  --cd-chrome-text: #ffffff;
++  --cd-chrome-muted: rgba(255, 255, 255, 0.72);
++  --cd-subbar-bg: #e9ecef;
++
++  /* Phủ kín màn hình như phần mềm thi thật (che luôn sidebar của trang admin) */
++  position: fixed;
++  inset: 0;
++  z-index: 900;
++  height: 100dvh;
++  min-height: 0;
++  overflow: hidden;
++}
++.ielts-exam.ielts-cd[data-theme="dark"] {
++  --cd-chrome-bg: #000000;
++  --cd-subbar-bg: #1e293b;
++}
++.ielts-exam.ielts-cd[data-theme="contrast-yellow-on-black"] {
++  --cd-chrome-bg: #000000;
++  --cd-chrome-text: #ffe600;
++  --cd-chrome-muted: #ffe600;
++  --cd-subbar-bg: #000000;
++}
++
++/* Toast autosave nằm ngoài .ielts-cd nên phải cao hơn lớp phủ */
++.ielts-exam.ielts-autosave[data-status] { z-index: 950; }
++
++/* ---------- Header (thanh đen) ---------- */
++.ielts-cd .ielts-sticky-top { flex: none; }
++.ielts-cd .ielts-header {
++  position: static;
++  height: var(--header-h);
++  padding-inline: var(--space-4);
++  background: var(--cd-chrome-bg);
++  color: var(--cd-chrome-text);
++  border-bottom: 0;
++}
++.ielts-cd .ielts-brand__mark { background: var(--cd-chrome-text); color: var(--cd-chrome-bg); border-radius: var(--radius-sm); }
++.ielts-cd .ielts-brand__title { color: var(--cd-chrome-text); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
++.ielts-cd .ielts-header__progress { color: var(--cd-chrome-muted); }
++.ielts-cd .ielts-header__progress strong { color: var(--cd-chrome-text); }
++.ielts-cd .ielts-progress { display: none; }
++
++.ielts-cd .ielts-timer {
++  background: transparent; color: var(--cd-chrome-text); border: 0;
++  font-size: var(--text-base); padding-inline: var(--space-2);
++}
++.ielts-cd .ielts-timer__label { font-weight: var(--weight-regular); font-size: var(--text-sm); color: var(--cd-chrome-muted); }
++.ielts-cd .ielts-timer[data-state="warning"] { background: var(--amber-700); color: #fff; }
++.ielts-cd .ielts-timer[data-state="danger"]  { background: var(--red-700);   color: #fff; }
++.ielts-cd .ielts-timer[data-state="warning"] .ielts-timer__label,
++.ielts-cd .ielts-timer[data-state="danger"]  .ielts-timer__label { color: #fff; }
++
++.ielts-cd .ielts-iconbtn { color: var(--cd-chrome-text); }
++.ielts-cd .ielts-iconbtn:hover,
++.ielts-cd .ielts-iconbtn[aria-expanded="true"] { background: rgba(255, 255, 255, 0.14); color: var(--cd-chrome-text); border-color: transparent; }
++
++.ielts-cd-exit {
++  margin-inline-start: var(--space-2); padding: var(--space-1) var(--space-3); min-height: 32px;
++  border: 1px solid var(--cd-chrome-muted); border-radius: var(--radius-sm);
++  background: transparent; color: var(--cd-chrome-text); font: var(--weight-semibold) var(--text-sm) var(--font-ui); cursor: pointer;
++}
++.ielts-cd-exit:hover { background: rgba(255, 255, 255, 0.14); }
++
++/* ---------- Thanh phụ: "Part 1" + hướng dẫn ---------- */
++.ielts-cd-subbar {
++  display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
++  min-height: 56px; padding: var(--space-2) var(--space-4);
++  background: var(--cd-subbar-bg); color: var(--text-primary);
++  border-bottom: 1px solid var(--border-strong);
++}
++.ielts-cd-subbar__title { margin: 0; font-size: var(--text-base); font-weight: var(--weight-bold); }
++.ielts-cd-subbar__text { margin: 2px 0 0; font-size: var(--text-sm); color: var(--text-secondary); }
++.ielts-cd-subbar__actions { flex: none; display: flex; gap: var(--space-2); }
++
++/* ---------- Thân trang ---------- */
++.ielts-cd .ielts-shell__main { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-6) var(--space-4); }
++.ielts-cd .ielts-container { max-width: 62rem; }
++.ielts-cd .ielts-qcard { border-radius: var(--radius-sm); box-shadow: none; border-color: var(--border-strong); }
++.ielts-cd .ielts-qcard[data-current="true"] { box-shadow: none; }
++
++.ielts-cd .ielts-shell__main[data-layout="split"] { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
++.ielts-cd-notices { flex: none; padding: var(--space-3) var(--space-4); }
++.ielts-cd-split-host { flex: 1; min-height: 0; }
++
++/* ---------- Chia đôi bài đọc | câu hỏi ---------- */
++.ielts-cd-split-wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; }
++.ielts-cd .ielts-cd-split {
++  flex: 1; min-height: 0; height: auto;
++  grid-template-columns: var(--cd-cols, 1fr 10px 1fr);
++}
++.ielts-cd .ielts-pane { border-inline-end: 0; }
++.ielts-cd .ielts-pane--question { background: var(--surface-question); }
++
++.ielts-cd .ielts-divider-handle {
++  position: relative; width: 10px; background: var(--surface-sunken);
++  border-inline: 1px solid var(--border-strong); touch-action: none;
++}
++.ielts-cd .ielts-divider-handle::after {            /* nút nắm kéo ở giữa */
++  content: ""; position: absolute; top: 50%; left: 50%; width: 4px; height: 36px; transform: translate(-50%, -50%);
++  border-radius: var(--radius-full); background: var(--divider-handle);
++}
++.ielts-cd .ielts-divider-handle:hover::after,
++.ielts-cd .ielts-divider-handle:focus-visible::after { background: var(--brand-primary); }
++
++.ielts-cd .ielts-passage-body { max-width: none; margin-inline: 0; }
++.ielts-cd .ielts-qpane-body { font-size: calc(1rem * var(--text-scale, 1)); line-height: 2.1; color: var(--text-primary); }
++.ielts-cd .ielts-qpane-body p { margin-bottom: 1em; }
++.ielts-cd .ielts-hl-toolbar { z-index: var(--z-dropdown); }
++.ielts-cd .ielts-hl-toolbar .ielts-btn { min-height: 32px; }
++
++/* Tab Bài đọc | Câu hỏi chỉ hiện trên tablet/mobile */
++.ielts-cd-tabs { display: none; }
++@media (max-width: 1023px) {
++  .ielts-cd-tabs { display: flex; flex: none; border-bottom: 1px solid var(--border-strong); background: var(--surface-raised); }
++  .ielts-cd-tabs button {
++    flex: 1; padding: var(--space-3); border: 0; border-bottom: 3px solid transparent; background: transparent;
++    color: var(--text-secondary); font: var(--weight-semibold) var(--text-sm) var(--font-ui); cursor: pointer;
++  }
++  .ielts-cd-tabs button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--text-primary); }
++  .ielts-cd .ielts-cd-split { grid-template-columns: 1fr; }
++  .ielts-cd .ielts-pane[data-mobile-hidden="true"] { display: none; }
++}
++
++/* ---------- Chân trang: Part + số câu ---------- */
++.ielts-cd .ielts-footer {
++  position: static; height: auto; min-height: var(--footer-h); flex: none;
++  padding: var(--space-2) var(--space-4); background: var(--surface-raised);
++  border-top: 1px solid var(--border-strong);
++}
++.ielts-cd-parts { align-items: stretch; gap: var(--space-2); }
++.ielts-cd-part {
++  flex: none; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-3);
++  border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent;
++  color: var(--text-secondary); font: inherit; text-align: start;
++}
++button.ielts-cd-part { cursor: pointer; }
++button.ielts-cd-part:hover { background: var(--surface-sunken); color: var(--text-primary); }
++.ielts-cd-part[data-active="true"] { border-color: var(--border-strong); background: var(--surface-sunken); color: var(--text-primary); }
++.ielts-cd-part__label { font-weight: var(--weight-bold); font-size: var(--text-sm); white-space: nowrap; }
++.ielts-cd-part__count { font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
++.ielts-cd-part__nums { display: flex; gap: 4px; }
++
++/* Ô số câu: vuông, đã làm = gạch chân đậm, câu hiện tại = khung đậm */
++.ielts-cd .ielts-q-pill {
++  border-radius: 2px; background: var(--surface-raised); color: var(--text-primary);
++  border: 1px solid var(--border-strong);
++}
++.ielts-cd .ielts-q-pill[data-answered="true"],
++.ielts-cd .ielts-q-pill[data-answered="true"][data-flagged="true"] {
++  background: var(--surface-raised); color: var(--text-primary);
++  border-color: var(--border-strong); border-bottom: 4px solid var(--text-primary);
++}
++.ielts-cd .ielts-q-pill[data-current="true"] {
++  outline: 0; border: 2px solid var(--text-primary); background: var(--surface-sunken); font-weight: var(--weight-bold);
++}
++.ielts-cd .ielts-q-pill[data-current="true"][data-answered="true"] { border-bottom-width: 4px; }
++.ielts-cd .ielts-q-pill[data-flagged="true"]:not([data-answered="true"]) {
++  background: var(--q-flagged-bg); color: var(--q-flagged-text); border-color: var(--q-flagged-border);
++}
++
++.ielts-cd .ielts-legend { display: none; }
++
++/* Nút Câu trước / Câu tiếp / Nộp bài */
++.ielts-cd .ielts-footer__actions .ielts-btn {
++  border-radius: var(--radius-sm); background: var(--cd-chrome-bg); border-color: var(--cd-chrome-bg); color: var(--cd-chrome-text);
++}
++.ielts-cd .ielts-footer__actions .ielts-btn:hover:not(:disabled) { filter: brightness(1.3); }
++.ielts-cd .ielts-footer__actions .ielts-btn:disabled { opacity: 0.4; cursor: not-allowed; }
++.ielts-cd .ielts-footer__actions .ielts-btn--success {
++  background: var(--result-correct-text); border-color: var(--result-correct-text); color: var(--surface-raised);
++}
++.ielts-cd[data-theme="contrast-yellow-on-black"] .ielts-footer__actions .ielts-btn { border-color: var(--text-primary); }
++
++@media (max-width: 639px) {
++  .ielts-cd .ielts-header__progress,
++  .ielts-cd .ielts-timer__label,
++  .ielts-cd .ielts-legend { display: none; }
++  .ielts-cd .ielts-footer { flex-wrap: wrap; }
++  .ielts-cd-subbar__text { display: none; }
++}
+-- 
+2.43.0
+
