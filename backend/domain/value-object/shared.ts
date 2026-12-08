@@ -7,6 +7,8 @@ export function norm(value: unknown): string {
     .replace(/[‘’‚‛“”„‟]/g, (c) => QUOTES[c] ?? c)
     .replace(/[‐‑‒–—―−]/g, (c) => DASHES[c] ?? c)
     .replace(/\s+/gu, " ").trim().toLocaleLowerCase()
+    // Remove terminal punctuation even when it appears just inside a closing quote.
+    .replace(/([.!?。！？,:;]+)(?=["\u0027]+$)/u, "")
     .replace(/[.!?。！？,:;]+$/u, "").trim();
 }
 export interface GradeBreakdownItem { label:string; userAnswer:unknown; correctAnswer:unknown; correct:boolean|null; }
