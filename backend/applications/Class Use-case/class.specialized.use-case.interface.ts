@@ -13,5 +13,9 @@ export interface ClassMembershipRepository {
   addQuiz(classId: string, quizId: number): Promise<void>;
   removeQuiz(classId: string, quizId: number): Promise<void>;
   getStudentIds(classId: string): Promise<number[]>;
+  getStudents(classId: string): Promise<Array<{
+    id: number; email: string; firstName: string | null; lastName: string | null;
+    studentPhone: string | null; address: string | null;
+  }>>;
   getQuizIds(classId: string): Promise<number[]>;
 }

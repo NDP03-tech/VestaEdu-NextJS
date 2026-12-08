@@ -378,6 +378,12 @@ async function start(): Promise<void> {
     authorizeRoles("admin"),
     workflows.userController.getUsers as never,
   );
+  app.get(
+    "/api/students",
+    authenticateToken,
+    authorizeRoles("admin", "teacher"),
+    workflows.userController.getStudents as never,
+  );
   app.post(
     "/api/users",
     authenticateToken,

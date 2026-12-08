@@ -53,6 +53,9 @@ const ClassDetail = () => {
 
   const [addModalVisible, setAddModalVisible] = useState(false);
   const [allUsers, setAllUsers] = useState([]);
+  const [assignedQuizzes, setAssignedQuizzes] = useState([]);
+  const [availableQuizzes, setAvailableQuizzes] = useState([]);
+  const [selectedQuizId, setSelectedQuizId] = useState();
   const [selectedToAdd, setSelectedToAdd] = useState([]);
 
   const [moveModalVisible, setMoveModalVisible] = useState(false);
@@ -86,8 +89,23 @@ const ClassDetail = () => {
       });
 
       const studentList = unwrapApiList(studentsRes.data);
-      console.log("✅ Students fetched:", studentList.length);
       setStudents(studentList);
+      setSelectedIds((current) => current.filter((studentId) =>
+        studentList.some((student) => student.id === studentId)
+      ));
+
+      const [classQuizzesRes, quizzesRes] = await Promise.all([
+        apiClient.get(config.API_URL + "/api/classes/" + id + "/quizzes", {
+          headers: { Authorization: "Bearer " + token },
+        }),
+        apiClient.get(config.API_URL + "/api/quizzes"),
+      ]);
+      const assignedIds = unwrapApiList(classQuizzesRes.data).map(Number);
+      const publishedQuizzes = unwrapApiList(quizzesRes.data).filter(
+        (quiz) => quiz.status === "published",
+      );
+      setAssignedQuizzes(publishedQuizzes.filter((quiz) => assignedIds.includes(Number(quiz.id))));
+      setAvailableQuizzes(publishedQuizzes.filter((quiz) => !assignedIds.includes(Number(quiz.id))));
     } catch (err) {
       console.error("❌ Fetch error:", err);
       notification.error({ message: "Failed to fetch class details" });
@@ -171,13 +189,13 @@ const ClassDetail = () => {
   const openAddModal = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await apiClient.get(`${config.API_URL}/api/users`, {
+      const res = await apiClient.get(`${config.API_URL}/api/students`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
       const currentStudentIds = students.map((s) => s.id);
       const availableUsers = unwrapApiList(res.data).filter(
-        (user) => !currentStudentIds.includes(user.id)
+        (user) => user.role === "student" && !currentStudentIds.includes(user.id)
       );
 
       setAllUsers(availableUsers);
@@ -282,6 +300,48 @@ const ClassDetail = () => {
       notification.error({ message: "Failed to move students" });
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleAssignQuiz = async () => {
+    if (!selectedQuizId) {
+      return notification.warning({ message: "Please select a quiz" });
+    }
+    try {
+      setSubmitting(true);
+      const token = localStorage.getItem("token");
+      await apiClient.post(
+        config.API_URL + "/api/classes/" + id + "/add-quiz",
+        { quizId: Number(selectedQuizId) },
+        { headers: { Authorization: "Bearer " + token } },
+      );
+      notification.success({ message: "Quiz assigned to class" });
+      setSelectedQuizId(undefined);
+      await fetchClassDetails();
+    } catch (err) {
+      notification.error({
+        message: "Failed to assign quiz",
+        description: err.response?.data?.message || "Please try again",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRemoveQuiz = async (quizId) => {
+    try {
+      const token = localStorage.getItem("token");
+      await apiClient.delete(
+        config.API_URL + "/api/classes/" + id + "/quizzes/" + quizId,
+        { headers: { Authorization: "Bearer " + token } },
+      );
+      notification.success({ message: "Quiz removed from class" });
+      await fetchClassDetails();
+    } catch (err) {
+      notification.error({
+        message: "Failed to remove quiz",
+        description: err.response?.data?.message || "Please try again",
+      });
     }
   };
 
@@ -433,7 +493,7 @@ const ClassDetail = () => {
               <Button
                 type="primary"
                 icon={<BookOutlined />}
-                onClick={() => navigate(`/admin/quiz-manage?classId=${id}`)}
+                onClick={() => document.getElementById("class-quiz-assignments")?.scrollIntoView({ behavior: "smooth" })}
                 size="large"
               >
                 Manage Quizzes
@@ -559,6 +619,93 @@ const ClassDetail = () => {
             ),
           }}
         />
+      </Card>
+
+
+      {/* Quiz assignments */}
+      <Card
+        id="class-quiz-assignments"
+        style={{ marginTop: 24 }}
+        title={
+          <Space>
+            <BookOutlined style={{ color: "var(--va-brand-text)" }} />
+            <Text strong style={{ fontSize: 16 }}>Quizzes assigned to this class</Text>
+            <Tag color="blue">{assignedQuizzes.length}</Tag>
+          </Space>
+        }
+      >
+        <Space direction="vertical" style={{ width: "100%" }} size={16}>
+          <Space.Compact style={{ width: "100%" }}>
+            <Select
+              showSearch
+              allowClear
+              value={selectedQuizId}
+              onChange={setSelectedQuizId}
+              placeholder="Choose a published quiz to assign"
+              optionFilterProp="label"
+              style={{ flex: 1, minWidth: 0 }}
+              options={availableQuizzes.map((quiz) => ({
+                value: quiz.id,
+                label: (quiz.title || "Untitled quiz") + (quiz.category ? " — " + quiz.category : ""),
+              }))}
+            />
+            <Button
+              type="primary"
+              icon={<BookOutlined />}
+              loading={submitting}
+              disabled={!selectedQuizId}
+              onClick={handleAssignQuiz}
+            >
+              Assign quiz
+            </Button>
+          </Space.Compact>
+
+          {assignedQuizzes.length === 0 ? (
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              description="No published quizzes assigned to this class yet"
+            />
+          ) : (
+            <Table
+              rowKey="id"
+              pagination={false}
+              dataSource={assignedQuizzes}
+              columns={[
+                {
+                  title: "Quiz",
+                  dataIndex: "title",
+                  render: (title) => <Text strong>{title || "Untitled quiz"}</Text>,
+                },
+                {
+                  title: "Category",
+                  dataIndex: "category",
+                  render: (category) => category || "—",
+                },
+                {
+                  title: "Status",
+                  dataIndex: "status",
+                  render: () => <Tag color="success">Published</Tag>,
+                },
+                {
+                  title: "Actions",
+                  align: "right",
+                  render: (_, quiz) => (
+                    <Popconfirm
+                      title="Remove quiz from this class?"
+                      description="Students in this class will no longer see this assignment."
+                      onConfirm={() => handleRemoveQuiz(quiz.id)}
+                      okText="Remove"
+                      cancelText="Cancel"
+                      okButtonProps={{ danger: true }}
+                    >
+                      <Button danger size="small" icon={<DeleteOutlined />}>Remove</Button>
+                    </Popconfirm>
+                  ),
+                },
+              ]}
+            />
+          )}
+        </Space>
       </Card>
 
       {/* Edit Student Modal */}

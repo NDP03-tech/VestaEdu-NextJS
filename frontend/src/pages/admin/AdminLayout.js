@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Bell } from "lucide-react";
 import { Layout, Menu, Avatar, Dropdown, Badge, Tooltip, Button } from "antd";
 import {
   DashboardOutlined,
@@ -6,7 +7,6 @@ import {
   BookOutlined,
   FileTextOutlined,
   LogoutOutlined,
-  BellOutlined,
   SettingOutlined,
   ReadOutlined,
   CalendarOutlined,
@@ -214,7 +214,7 @@ const AdminShell = ({ onLogout }) => {
             </Tooltip>
 
             <Badge count={5} size="small">
-              <Button type="text" shape="circle" aria-label="Thông báo" icon={<BellOutlined style={{ fontSize: 18 }} />} />
+              <Button type="text" shape="circle" aria-label="Thông báo" icon={<Bell size={18} />} />
             </Badge>
 
             <Dropdown

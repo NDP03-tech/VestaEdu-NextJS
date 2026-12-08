@@ -1,7 +1,7 @@
 import { Repository } from "typeorm";
 import { UserEntity } from "../../domain/entities";
 import { userRepository } from "../../domain/repositories/user.repository.interface";
-import { User } from "../persistence/User";
+import { User, UserRole } from "../persistence/User";
 import { UserMapper } from "../mapper/user.mapper";
 import { TypeOrmCrudRepository } from "./typeorm-crud.repository";
 import { UserQueryRepository } from "../../applications/User Use-case/user.specialized.use-case.interface";
@@ -17,6 +17,31 @@ export class UserRepository
     private readonly resultRepository: Repository<UserQuizResult>,
   ) {
     super(repository, UserMapper);
+  }
+
+  async getStudents(): Promise<Array<{
+    id: number;
+    email: string;
+    firstName: string | null;
+    lastName: string | null;
+    studentPhone: string | null;
+    address: string | null;
+    role: string;
+  }>> {
+    const students = await this.repository.find({
+      where: { role: UserRole.STUDENT },
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+        studentPhone: true,
+        address: true,
+        role: true,
+      },
+      order: { firstName: "ASC", lastName: "ASC" },
+    });
+    return students;
   }
 
   async getByEmail(email: string): Promise<UserEntity | null> {
