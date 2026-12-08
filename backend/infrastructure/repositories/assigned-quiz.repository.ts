@@ -33,6 +33,7 @@ export class AssignedQuizTypeOrmRepository implements AssignedQuizRepository {
     const quizzes = await this.quizRepository
       .createQueryBuilder("quiz")
       .where("quiz.id IN (:...quizIds)", { quizIds })
+      .andWhere("quiz.status = :status", { status: "published" })
       .getMany();
     return quizzes.map((quiz) => QuizMapper.toDomain(quiz));
   }
