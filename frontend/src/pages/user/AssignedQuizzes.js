@@ -23,6 +23,7 @@ import {
   ReloadOutlined,
 } from "@ant-design/icons";
 import config from "../../config";
+import { unwrapApiData, unwrapApiList } from "../../utils/apiResponse";
 const API_BASE_URL = config.API_URL;
 const { Title, Text } = Typography;
 
@@ -60,9 +61,9 @@ const AssignedQuizzes = () => {
           throw new Error(`Failed to fetch quizzes: ${res.status}`);
         }
 
-        const quizzesData = await res.json();
+        const quizzesData = unwrapApiList(await res.json());
 
-        if (!Array.isArray(quizzesData) || quizzesData.length === 0) {
+        if (quizzesData.length === 0) {
           setQuizzes([]);
           setLoading(false);
           return;
@@ -72,7 +73,7 @@ const AssignedQuizzes = () => {
         const quizzesWithAttempts = await Promise.all(
           quizzesData.map(async (quiz) => {
             try {
-              const bestUrl = `${API_BASE_URL}/api/results/best-attempts/${quiz.id}`;
+              const bestUrl = `${API_BASE_URL}/api/results/user/${userId}/quiz/${quiz.id}/best-attempt`;
 
               const bestRes = await fetch(bestUrl, {
                 credentials: "include",
@@ -88,7 +89,7 @@ const AssignedQuizzes = () => {
               }
 
               // ✅ Response: { id, score, passed, attemptNumber, answers, ... }
-              const bestAttempt = await bestRes.json();
+              const bestAttempt = unwrapApiData(await bestRes.json());
 
               // ✅ Để lấy tổng số attempts, cần fetch thêm
               let totalAttempts = bestAttempt.attemptNumber || 0;
@@ -101,7 +102,7 @@ const AssignedQuizzes = () => {
                 });
 
                 if (attemptsRes.ok) {
-                  const allAttempts = await attemptsRes.json();
+                  const allAttempts = unwrapApiList(await attemptsRes.json());
                   totalAttempts = allAttempts.length;
                 }
               } catch (err) {
