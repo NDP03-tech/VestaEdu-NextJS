@@ -17,6 +17,8 @@ export class UserController extends WorkflowController {
     this.handle("createAdmin", req, res, next);
   getUsers = (req: HttpRequest, res: HttpResponse, next: NextFunction) =>
     this.handle("getUsers", req, res, next);
+  getStudents = (req: HttpRequest, res: HttpResponse, next: NextFunction) =>
+    this.handle("getStudents", req, res, next);
   addUser = (req: HttpRequest, res: HttpResponse, next: NextFunction) =>
     this.handle("addUser", req, res, next);
   updateUser = (req: HttpRequest, res: HttpResponse, next: NextFunction) =>
