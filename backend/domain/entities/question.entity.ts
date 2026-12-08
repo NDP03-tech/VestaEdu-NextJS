@@ -268,6 +268,14 @@ export class QuestionEntity {
   updateText(text: string, opts: { skipClozeValidation?: boolean } = {}): void {
     if (!text?.trim()) throw new Error("questionText cannot be empty");
     const trimmed = text.trim();
+    const extracted = extractClozeBlueprintFromHtml(trimmed);
+    if (extracted) {
+      const current = this.answerBlueprint.toJSON();
+      this.props.answerBlueprint = AnswerBlueprint.create({
+        ...current,
+        ...extracted,
+      }).toJSON();
+    }
     if (!opts.skipClozeValidation) {
       this.answerBlueprint.assertMatchesText(trimmed);
     }
