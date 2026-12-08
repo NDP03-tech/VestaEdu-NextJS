@@ -3,6 +3,7 @@ import { Editor } from "@tinymce/tinymce-react";
 import { convertOldClozeDropLinks } from "../../utils/convertLegacyCloze.js";
 import "./styles.css";
 import config from "../../config";
+import { optimizeImageForUpload } from "../../utils/optimizeImageForUpload";
 
 /* ------------------------------------------------------------------ */
 /* Constants                                                           */
@@ -116,11 +117,33 @@ const getTextPosition = (editor, text) =>
 
 const toEncodedJson = (value) => JSON.stringify(value).replace(/"/g, "&quot;");
 
-const uploadMedia = (formData) =>
-  fetch(`${config.API_URL}/api/upload-media`, {
+const uploadMedia = async (formData) => {
+  const originalFile = formData.get("file");
+  if (!originalFile) throw new Error("No image selected");
+
+  const file = await optimizeImageForUpload(originalFile);
+  const payload = new FormData();
+  payload.append("file", file, file.name);
+
+  const token =
+    typeof localStorage !== "undefined" ? localStorage.getItem("token") : null;
+  const response = await fetch(`${config.API_URL}/api/upload-media`, {
     method: "POST",
-    body: formData,
-  }).then((res) => res.json());
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: payload,
+  });
+  const json = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      json.message || `Image upload failed (HTTP ${response.status})`,
+    );
+  }
+
+  const fileUrl = json.fileUrl || json.data?.url || json.url;
+  if (!fileUrl) throw new Error("The server did not return an image URL");
+  return { ...json, fileUrl };
+};
 
 /* Chọn ảnh từ máy -> upload -> trả URL về cho TinyMCE */
 const pickImage = (callback, value, meta) => {
