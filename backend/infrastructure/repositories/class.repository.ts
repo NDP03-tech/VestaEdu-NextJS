@@ -4,6 +4,8 @@ import { classRepository } from "../../domain/repositories/class.repository.inte
 import { Class } from "../persistence/Class";
 import { ClassStudent } from "../persistence/classStudents";
 import { ClassQuiz } from "../persistence/ClassQuiz";
+import { User, UserRole } from "../persistence/User";
+import { In } from "typeorm";
 import { ClassMapper } from "../mapper/class.mapper";
 import { ClassMembershipRepository } from "../../applications/Class Use-case/class.specialized.use-case.interface";
 
@@ -14,6 +16,7 @@ export class ClassRepository
     private readonly repository: Repository<Class>,
     private readonly studentRepository: Repository<ClassStudent>,
     private readonly quizRepository: Repository<ClassQuiz>,
+    private readonly userRepository?: Repository<User>,
   ) {}
 
   async create(entity: ClassEntity): Promise<void> {
@@ -54,7 +57,20 @@ export class ClassRepository
 
   async addStudents(classId: string, studentIds: number[]): Promise<void> {
     const normalizedClassId = Number(classId);
-    for (const studentId of studentIds) {
+    const uniqueStudentIds = [...new Set(studentIds.map(Number))];
+    if (!uniqueStudentIds.every((id) => Number.isSafeInteger(id) && id > 0)) {
+      throw new Error("All studentIds must be valid positive integers");
+    }
+    if (this.userRepository) {
+      const students = await this.userRepository.find({
+        where: { id: In(uniqueStudentIds), role: UserRole.STUDENT },
+        select: { id: true },
+      });
+      if (students.length !== uniqueStudentIds.length) {
+        throw new Error("One or more selected users are not valid students");
+      }
+    }
+    for (const studentId of uniqueStudentIds) {
       const existing = await this.studentRepository.findOneBy({
         class_id: normalizedClassId,
         user_id: studentId,
@@ -123,6 +139,26 @@ export class ClassRepository
     return rows.map((row) => row.user_id);
   }
 
+  async getStudents(classId: string): Promise<Array<{
+    id: number; email: string; firstName: string | null; lastName: string | null;
+    studentPhone: string | null; address: string | null;
+  }>> {
+    const rows = await this.studentRepository.find({
+      where: { class_id: Number(classId), isActive: true },
+      relations: { user: true },
+    });
+    return rows
+      .filter((row) => row.user?.role === UserRole.STUDENT)
+      .map((row) => ({
+        id: row.user.id,
+        email: row.user.email,
+        firstName: row.user.firstName,
+        lastName: row.user.lastName,
+        studentPhone: row.user.studentPhone,
+        address: row.user.address,
+      }));
+  }
+
   async getQuizIds(classId: string): Promise<number[]> {
     const rows = await this.quizRepository.findBy({
       class_id: Number(classId),
@@ -135,16 +171,27 @@ export class ClassRepository
     classId: number,
     studentIds: number[],
   ): Promise<void> {
-    await this.studentRepository.delete({ class_id: classId });
-    if (!studentIds.length) return;
+    const desiredIds = new Set(studentIds.map(Number));
+    const existingRows = await this.studentRepository.findBy({ class_id: classId });
+    const existingByUserId = new Map(existingRows.map((row) => [row.user_id, row]));
+    const rowsToSave: ClassStudent[] = [];
 
-    const rows = studentIds.map((userId) => {
-      const row = new ClassStudent();
-      row.class_id = classId;
-      row.user_id = userId;
-      row.isActive = true;
-      return row;
-    });
-    await this.studentRepository.save(rows);
+    for (const row of existingRows) {
+      const shouldBeActive = desiredIds.has(row.user_id);
+      if (row.isActive !== shouldBeActive) {
+        row.isActive = shouldBeActive;
+        rowsToSave.push(row);
+      }
+    }
+    for (const userId of desiredIds) {
+      if (!existingByUserId.has(userId)) {
+        const row = new ClassStudent();
+        row.class_id = classId;
+        row.user_id = userId;
+        row.isActive = true;
+        rowsToSave.push(row);
+      }
+    }
+    if (rowsToSave.length) await this.studentRepository.save(rowsToSave);
   }
 }
