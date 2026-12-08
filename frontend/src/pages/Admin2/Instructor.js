@@ -89,6 +89,9 @@ const AdminInstructor = () => {
   // upload image
   const uploadToServer = async (file) => {
     const optimizedFile = await optimizeImageForUpload(file);
+    if (optimizedFile.size > 20 * 1024 * 1024) {
+      throw new Error("Image is still larger than 20 MB after optimization.");
+    }
     const fd = new FormData();
     fd.append("file", optimizedFile);
 
