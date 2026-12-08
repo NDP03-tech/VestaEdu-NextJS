@@ -38,7 +38,7 @@ export class AnswerBlueprint {
    const multi=list!==null||this.options.filter(x=>x.isCorrect).length>1;
    if(multi){const selected=new Set<number>();for(const value of list??[]){if(typeof value==="number"&&Number.isInteger(value)&&value>=0&&value<this.options.length)selected.add(value);else{const idx=this.options.findIndex(x=>norm(x.text)===norm(value));if(idx>=0)selected.add(idx);}}
     const correct=this.options.map((x,i)=>x.isCorrect?i:-1).filter(i=>i>=0);const exact=correct.length>0&&selected.size===correct.length&&correct.every(i=>selected.has(i));
-    max+=correct.length*points;if(exact)earned+=correct.length*points;
+    max+=points;if(exact)earned+=points;
     this.options.forEach((x,i)=>breakdown.push({label:x.text,userAnswer:selected.has(i),correctAnswer:x.isCorrect,correct:selected.has(i)===x.isCorrect}));
    }else{const correct=this.options.find(x=>x.isCorrect);let value:unknown=rawAnswer;if(typeof value==="number")value=this.options[value]?.text??value;else value=obj.selectedOption??obj.selected??obj.answer??value;
     const ok=norm(value)===norm(correct?.text);max+=points;if(ok)earned+=points;breakdown.push({label:"Answer",userAnswer:value,correctAnswer:correct?.text??null,correct:ok});}
