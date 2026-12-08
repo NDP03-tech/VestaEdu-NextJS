@@ -1,4 +1,4 @@
-import { Repository } from "typeorm";
+import { In, Repository } from "typeorm";
 import { ClassEntity } from "../../domain/entities";
 import { classRepository } from "../../domain/repositories/class.repository.interface";
 import { Class } from "../persistence/Class";
@@ -6,9 +6,9 @@ import { ClassStudent } from "../persistence/classStudents";
 import { ClassQuiz } from "../persistence/ClassQuiz";
 import { User, UserRole } from "../persistence/User";
 import { Quiz } from "../persistence/Quiz";
-import { In } from "typeorm";
 import { ClassMapper } from "../mapper/class.mapper";
 import { ClassMembershipRepository } from "../../applications/Class Use-case/class.specialized.use-case.interface";
+import { ClassInputValidationError } from "../../applications/Class Use-case/class.exceptions";
 
 export class ClassRepository
   implements classRepository, ClassMembershipRepository
@@ -61,7 +61,7 @@ export class ClassRepository
     const normalizedClassId = Number(classId);
     const uniqueStudentIds = [...new Set(studentIds.map(Number))];
     if (!uniqueStudentIds.every((id) => Number.isSafeInteger(id) && id > 0)) {
-      throw new Error("All studentIds must be valid positive integers");
+      throw new ClassInputValidationError("All studentIds must be valid positive integers");
     }
     if (this.userRepository) {
       const students = await this.userRepository.find({
@@ -69,7 +69,7 @@ export class ClassRepository
         select: { id: true },
       });
       if (students.length !== uniqueStudentIds.length) {
-        throw new Error("One or more selected users are not valid students");
+        throw new ClassInputValidationError("One or more selected users are not valid students");
       }
     }
     for (const studentId of uniqueStudentIds) {
@@ -111,12 +111,12 @@ export class ClassRepository
   async addQuiz(classId: string, quizId: number): Promise<void> {
     const normalizedClassId = Number(classId);
     if (!Number.isSafeInteger(quizId) || quizId <= 0) {
-      throw new Error("quizId must be a valid positive integer");
+      throw new ClassInputValidationError("quizId must be a valid positive integer");
     }
     if (this.quizEntityRepository) {
       const quiz = await this.quizEntityRepository.findOneBy({ id: quizId });
       if (!quiz || quiz.status !== "published") {
-        throw new Error("Only existing published quizzes can be assigned to a class");
+        throw new ClassInputValidationError("Only existing published quizzes can be assigned to a class");
       }
     }
     const existing = await this.quizRepository.findOneBy({
