@@ -11,7 +11,11 @@ export function extractClozeBlueprintFromHtml(html: string): ExtractedClozeBluep
   const document = dom.window.document;
   const result: ExtractedClozeBlueprint = { gaps: [], dropdowns: [], hintWords: [] };
   let position = 0;
-  for (const element of Array.from(document.querySelectorAll(".cloze"))) {
+  const elements: any[] = Array.from(
+    document.querySelectorAll(".cloze") as any
+  );
+
+  for (const element of elements) {
     const text = (element.textContent ?? "").trim();
     const markerPosition = position++;
     if (element.closest(".hint-wrapper") || element.classList.contains("hint") || element.classList.contains("hint-word")) {
