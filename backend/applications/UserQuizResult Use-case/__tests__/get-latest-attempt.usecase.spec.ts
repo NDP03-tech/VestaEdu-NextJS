@@ -1,4 +1,4 @@
-import { QuizEntity, UserQuizResultEntity } from "../../../domain/entities";
+import { QuizEntity, QuestionEntity, UserQuizResultEntity } from "../../../domain/entities";
 import { GetLatestAttemptUseCase } from "../get-latest-attempt.usecase";
 
 describe("GetLatestAttemptUseCase", () => {
@@ -40,17 +40,13 @@ describe("GetLatestAttemptUseCase", () => {
       getQuiz: jest
         .fn()
         .mockResolvedValue(QuizEntity.create({ uiSettings: { mode: "exam" } })),
-      getQuestions: jest.fn().mockResolvedValue([{
-        id: 11,
-        points: 1,
-        grade: (answer: unknown) => ({
-          isCorrect: answer === "saved",
-          score: answer === "saved" ? 1 : 0,
-          maxScore: 1,
-          requiresManualGrading: false,
-          breakdown: [],
-        }),
-      }]),
+      getQuestions: jest.fn().mockResolvedValue([QuestionEntity.create({
+        quizId: 8,
+        questionType: "multiple-choice",
+        questionText: "Choose the answer",
+        correctAnswer: "saved",
+        skipClozeValidation: true,
+      })]),
     };
     const useCase = new GetLatestAttemptUseCase(
       repository as never,
