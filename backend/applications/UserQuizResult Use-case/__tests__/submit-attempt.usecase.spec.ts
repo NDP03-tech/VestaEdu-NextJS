@@ -68,7 +68,17 @@ describe("SubmitAttemptUseCase", () => {
       getQuiz: jest
         .fn()
         .mockResolvedValue(QuizEntity.create({ uiSettings: { mode: "exam" } })),
-      getQuestions: jest.fn().mockResolvedValue([]),
+      getQuestions: jest.fn().mockResolvedValue([{
+        id: 11,
+        points: 1,
+        grade: (answer: unknown) => ({
+          isCorrect: answer === "saved",
+          score: answer === "saved" ? 1 : 0,
+          maxScore: 1,
+          requiresManualGrading: false,
+          breakdown: [],
+        }),
+      }]),
     };
     const useCase = new SubmitAttemptUseCase(results as never, queries);
 
@@ -95,7 +105,17 @@ describe("SubmitAttemptUseCase", () => {
     };
     const queries = {
       getQuiz: jest.fn().mockResolvedValue(QuizEntity.create()),
-      getQuestions: jest.fn().mockResolvedValue([]),
+      getQuestions: jest.fn().mockResolvedValue([{
+        id: 11,
+        points: 1,
+        grade: (answer: unknown) => ({
+          isCorrect: answer === "practice answer",
+          score: answer === "practice answer" ? 1 : 0,
+          maxScore: 1,
+          requiresManualGrading: false,
+          breakdown: [],
+        }),
+      }]),
     };
     const useCase = new SubmitAttemptUseCase(results as never, queries);
 

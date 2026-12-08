@@ -5,6 +5,13 @@ jest.mock("../persistence/classStudents", () => ({
 jest.mock("../persistence/ClassQuiz", () => ({
   ClassQuiz: class ClassQuiz {},
 }));
+jest.mock("../persistence/User", () => ({
+  User: class User {},
+  UserRole: { STUDENT: "student" },
+}));
+jest.mock("../persistence/Quiz", () => ({
+  Quiz: class Quiz {},
+}));
 jest.mock("../mapper/class.mapper", () => ({ ClassMapper: {} }));
 
 import { ClassRepository } from "./class.repository";
