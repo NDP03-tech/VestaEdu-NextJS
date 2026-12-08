@@ -310,7 +310,7 @@ export class AnswerBlueprint {
         earned += Math.max(
           0,
           Math.min(
-            max - (max - correctIndexes.length * pointsPerItem),
+            max,
             (correctSelected - incorrectSelected) * pointsPerItem,
           ),
         );
