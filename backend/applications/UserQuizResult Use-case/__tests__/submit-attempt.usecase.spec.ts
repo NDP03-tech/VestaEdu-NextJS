@@ -265,7 +265,7 @@ describe("SubmitAttemptUseCase", () => {
       quizId: 8,
       questionType: "multiple-choice",
       questionText: "Question 1",
-      points: 1,
+      points: 5,
       correctAnswer: "A",
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -275,7 +275,7 @@ describe("SubmitAttemptUseCase", () => {
       quizId: 8,
       questionType: "multiple-choice",
       questionText: "Question 2",
-      points: 1,
+      points: 2,
       correctAnswer: "B",
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -299,10 +299,11 @@ describe("SubmitAttemptUseCase", () => {
       { questionId: 31, answer: "A" },
     ]);
 
-    expect(submitted.score).toBe(50);
+    // Weighted score: 5 earned points out of 7 possible = 71%.
+    expect(submitted.score).toBe(71);
     expect(submitted.passed).toBe(false);
     expect(submitted.answers).toEqual([
-      expect.objectContaining({ questionId: 31, score: 1, isCorrect: true }),
+      expect.objectContaining({ questionId: 31, score: 5, isCorrect: true }),
       expect.objectContaining({ questionId: 32, answer: null, score: 0, isCorrect: false }),
     ]);
     await expect(
