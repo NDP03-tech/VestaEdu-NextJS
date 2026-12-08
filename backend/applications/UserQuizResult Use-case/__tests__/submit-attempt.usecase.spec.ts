@@ -312,4 +312,98 @@ describe("SubmitAttemptUseCase", () => {
     expect(repository.update).toHaveBeenCalledTimes(1);
   });
 
+
+  describe("checkbox partial-credit grading", () => {
+    const question = () => QuestionEntity.reconstitute({
+      id: 41,
+      quizId: 8,
+      questionType: "checkboxes",
+      questionText: "Select all correct answers",
+      points: 2,
+      options: [
+        { text: "A", isCorrect: true },
+        { text: "B", isCorrect: true },
+        { text: "C", isCorrect: true },
+        { text: "D", isCorrect: true },
+        { text: "E", isCorrect: false },
+        { text: "F", isCorrect: false },
+      ],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    it.each([
+      [["A", "B", "C", "D"], 8],
+      [["A", "B", "C"], 6],
+      [["A", "B"], 4],
+      [["A", "B", "C", "E"], 4],
+      [["A", "B", "E"], 2],
+      [["A", "B", "E", "F"], 0],
+      [["A", "B", "C", "D", "E", "F"], 4],
+      [["E", "F"], 0],
+      [[], 0],
+      [["A", "A", "B"], 4],
+    ])("grades %j as %i points", (selection, expectedScore) => {
+      const graded = question().grade(selection);
+      expect(graded.score).toBe(expectedScore);
+      expect(graded.maxScore).toBe(8);
+      expect(graded.score).toBeGreaterThanOrEqual(0);
+      expect(graded.score).toBeLessThanOrEqual(graded.maxScore);
+    });
+  });
+
+  it("calculates the quiz percentage from aggregate earned and possible points, not question percentages", () => {
+    const checkboxQuestion = QuestionEntity.reconstitute({
+      id: 51,
+      quizId: 8,
+      questionType: "checkboxes",
+      questionText: "Select all correct answers",
+      points: 2,
+      options: [
+        { text: "A", isCorrect: true },
+        { text: "B", isCorrect: true },
+        { text: "C", isCorrect: true },
+        { text: "D", isCorrect: true },
+        { text: "E", isCorrect: false },
+        { text: "F", isCorrect: false },
+      ],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const gapQuestion = QuestionEntity.reconstitute({
+      id: 52,
+      quizId: 8,
+      questionType: "blank-boxes",
+      questionText: "Fill both gaps",
+      points: 10,
+      gaps: [
+        { correctAnswers: ["first"] },
+        { correctAnswers: ["second"] },
+      ],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const attempt = UserQuizResultEntity.create({
+      userId: 3,
+      quizId: 8,
+      attemptNumber: 1,
+    });
+
+    attempt.submit(
+      [checkboxQuestion, gapQuestion],
+      [
+        { questionId: 51, answer: ["A", "B", "C", "E"] },
+        { questionId: 52, answer: { gap_0: "first", gap_1: "second" } },
+      ],
+      85,
+    );
+
+    // Checkbox: (3 correct - 1 wrong) * 2 = 4/8.
+    // Gaps: 2 correct * 10 = 20/20.
+    // Whole quiz: 24/28 = 85.714...%, rounded once to 86%.
+    expect(attempt.answers.map((answer) => answer.score)).toEqual([4, 20]);
+    expect(attempt.score).toBe(86);
+    expect(attempt.passed).toBe(true);
+  });
+
 });
