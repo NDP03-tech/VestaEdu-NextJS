@@ -280,16 +280,26 @@ const AdminInstructor = () => {
         width={900}
       >
         <Form layout="vertical" form={form}>
-          <Form.Item name="name" label="Name" rules={[{ required: true }]}>
-            <Input />
+          <Form.Item
+            name="name"
+            label="Name"
+            rules={[
+              { required: true, whitespace: true, message: "Please enter the instructor name" },
+              { max: 50, message: "Name must be 50 characters or fewer" },
+            ]}
+          >
+            <Input maxLength={50} showCount />
           </Form.Item>
 
           <Form.Item
             name="designation"
             label="Designation"
-            rules={[{ required: true }]}
+            rules={[
+              { required: true, whitespace: true, message: "Please enter a designation" },
+              { max: 255, message: "Designation must be 255 characters or fewer" },
+            ]}
           >
-            <Input />
+            <Input maxLength={255} />
           </Form.Item>
 
           <Form.Item label="Bio">
@@ -318,8 +328,12 @@ const AdminInstructor = () => {
 
           <Row gutter={12}>
             <Col span={12}>
-              <Form.Item name="email" label="Email">
-                <Input />
+              <Form.Item
+                name="email"
+                label="Email"
+                rules={[{ type: "email", message: "Please enter a valid email address" }]}
+              >
+                <Input type="email" maxLength={255} />
               </Form.Item>
             </Col>
             <Col span={12}>
@@ -329,16 +343,28 @@ const AdminInstructor = () => {
             </Col>
           </Row>
 
-          <Form.Item name="facebook" label="Facebook">
-            <Input />
+          <Form.Item
+            name="facebook"
+            label="Facebook"
+            rules={[{ type: "url", message: "Please enter a complete URL starting with https://" }]}
+          >
+            <Input type="url" placeholder="https://..." />
           </Form.Item>
 
-          <Form.Item name="twitter" label="Twitter">
-            <Input />
+          <Form.Item
+            name="twitter"
+            label="Twitter"
+            rules={[{ type: "url", message: "Please enter a complete URL starting with https://" }]}
+          >
+            <Input type="url" placeholder="https://..." />
           </Form.Item>
 
-          <Form.Item name="linkedin" label="Linkedin">
-            <Input />
+          <Form.Item
+            name="linkedin"
+            label="Linkedin"
+            rules={[{ type: "url", message: "Please enter a complete URL starting with https://" }]}
+          >
+            <Input type="url" placeholder="https://..." />
           </Form.Item>
 
           <Form.Item name="status" label="Status" initialValue="active">
