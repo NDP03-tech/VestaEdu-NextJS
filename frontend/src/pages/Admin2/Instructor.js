@@ -117,6 +117,10 @@ const AdminInstructor = () => {
   };
 
   const handleSubmit = async () => {
+    if (imageUploading) {
+      message.warning("Please wait for the image upload to finish.");
+      return;
+    }
     setSubmitting(true);
     try {
       const values = await form.validateFields();
