@@ -39,6 +39,7 @@ import RichTextEditor from "../../components/Editor/RichTextEditor";
 import apiClient from "../../services/apiClient";
 import { unwrapApiData, unwrapApiList } from "../../utils/apiResponse";
 import { optimizeImageForUpload } from "../../utils/optimizeImageForUpload";
+import { getOptimizedImageUrl } from "../../utils/getOptimizedImageUrl";
 
 const { Title, Text } = Typography;
 const { Option } = Select;
@@ -178,7 +179,12 @@ const AdminInstructor = () => {
       title: "Instructor",
       render: (_, r) => (
         <Space>
-          <Image src={r.image} width={50} height={50} />
+          <Image
+            src={getOptimizedImageUrl(r.image, 160)}
+            width={50}
+            height={50}
+            preview={false}
+          />
           <div>
             <Text strong>{r.name}</Text>
             <br />
@@ -319,7 +325,7 @@ const AdminInstructor = () => {
             </Upload>
             {imageValue && (
               <Image
-                src={imageValue}
+                src={getOptimizedImageUrl(imageValue, 360)}
                 width={120}
                 style={{ marginTop: 12, objectFit: "cover" }}
               />
@@ -384,7 +390,7 @@ const AdminInstructor = () => {
       >
         {previewItem && (
           <div style={{ textAlign: "center" }}>
-            <Image src={previewItem.image} width={200} />
+            <Image src={getOptimizedImageUrl(previewItem.image, 640)} width={200} />
 
             <Title level={3}>{previewItem.name}</Title>
             <Text>{previewItem.designation}</Text>
