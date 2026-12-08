@@ -141,7 +141,11 @@ export class AnswerBlueprint {
     }
   }
 
-  grade(rawAnswer: unknown, pointsPerItem: number): GradeResult {
+  grade(
+    rawAnswer: unknown,
+    pointsPerItem: number,
+    forceMultiSelect = false,
+  ): GradeResult {
     let earned = 0;
     let max = 0;
     const breakdown: GradeBreakdownItem[] = [];
@@ -252,19 +256,14 @@ export class AnswerBlueprint {
     // 5. Options (Multiple choice / checkboxes)
     if (this.options.length > 0) {
       const isMultiSelect =
+        forceMultiSelect ||
         Array.isArray(rawAnswer) ||
         Array.isArray(rawObj.selectedOptions) ||
         Array.isArray(rawObj.selected) ||
         Array.isArray(rawObj.options) ||
         this.options.filter((o) => o.isCorrect).length > 1;
 
-      if (
-        isMultiSelect &&
-        (Array.isArray(rawAnswer) ||
-          Array.isArray(rawObj.selectedOptions) ||
-          Array.isArray(rawObj.selected) ||
-          Array.isArray(rawObj.options))
-      ) {
+      if (isMultiSelect) {
         // Checkboxes
         const list = Array.isArray(rawAnswer)
           ? rawAnswer
@@ -272,7 +271,9 @@ export class AnswerBlueprint {
             ? rawObj.selectedOptions
             : Array.isArray(rawObj.selected)
               ? rawObj.selected
-              : (rawObj.options as unknown[]);
+              : Array.isArray(rawObj.options)
+                ? rawObj.options
+                : [];
 
         const userSet = new Set(
           list.map((v) => {
