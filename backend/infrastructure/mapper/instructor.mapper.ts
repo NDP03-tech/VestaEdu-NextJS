@@ -24,7 +24,9 @@ export class InstructorMapper {
 
   static toPersistence(instructor: InstructorEntity): InstructorModel {
     const orm = new Instructor();
-    orm.id = instructor.id;
+    // New domain entities use id=0 as an unsaved sentinel. Leave the
+    // generated primary key undefined so PostgreSQL/TypeORM can allocate it.
+    if (instructor.id > 0) orm.id = instructor.id;
     orm.name = instructor.name;
     orm.designation = instructor.designation;
     orm.bio = instructor.bio;
