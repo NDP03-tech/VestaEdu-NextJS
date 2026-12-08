@@ -408,4 +408,52 @@ describe("SubmitAttemptUseCase", () => {
     expect(attempt.passed).toBe(true);
   });
 
+
+  it("keeps multi-item unanswered questions in the whole-quiz denominator after manual grading", () => {
+    const essayQuestion = QuestionEntity.reconstitute({
+      id: 61,
+      quizId: 8,
+      questionType: "essay",
+      questionText: "Explain your answer",
+      points: 1,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const multiGapQuestion = QuestionEntity.reconstitute({
+      id: 62,
+      quizId: 8,
+      questionType: "blank-boxes",
+      questionText: "Complete all three gaps",
+      points: 10,
+      gaps: [
+        { correctAnswers: ["one"] },
+        { correctAnswers: ["two"] },
+        { correctAnswers: ["three"] },
+      ],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const attempt = UserQuizResultEntity.create({
+      userId: 3,
+      quizId: 8,
+      attemptNumber: 1,
+    });
+
+    attempt.submit([essayQuestion, multiGapQuestion], [], 5);
+    attempt.applyManualGrade(
+      essayQuestion.id,
+      1,
+      1,
+      5,
+      [essayQuestion, multiGapQuestion],
+      "Good answer",
+    );
+
+    // Manual item: 1/1. Unanswered three-gap question: 0/30.
+    // Whole quiz: 1/31 = 3.23%, rounded once to 3%.
+    expect(attempt.score).toBe(3);
+    expect(attempt.passed).toBe(false);
+    expect(attempt.needsManualGrading).toBe(false);
+  });
+
 });
