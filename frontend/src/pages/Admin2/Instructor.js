@@ -38,6 +38,7 @@ import config from "../../config";
 import RichTextEditor from "../../components/Editor/RichTextEditor";
 import apiClient from "../../services/apiClient";
 import { unwrapApiData, unwrapApiList } from "../../utils/apiResponse";
+import { optimizeImageForUpload } from "../../utils/optimizeImageForUpload";
 
 const { Title, Text } = Typography;
 const { Option } = Select;
@@ -53,6 +54,8 @@ const AdminInstructor = () => {
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
+  const imageValue = Form.useWatch("image", form);
   const [bioContent, setBioContent] = useState("");
 
   useEffect(() => {
@@ -84,48 +87,65 @@ const AdminInstructor = () => {
 
   // upload image
   const uploadToServer = async (file) => {
+    const optimizedFile = await optimizeImageForUpload(file);
     const fd = new FormData();
-    fd.append("file", file);
+    fd.append("file", optimizedFile);
 
     const res = await apiClient.post(`${config.API_URL}/api/upload-media`, fd);
     const data = unwrapApiData(res.data);
-    return data.url ?? data.fileUrl;
+    const url = data.url ?? data.fileUrl;
+    if (!url) throw new Error("Upload completed but the server returned no image URL");
+    return url;
   };
 
   const handleUpload = async ({ file, onSuccess, onError }) => {
-    const url = await uploadToServer(file);
-    if (url) {
+    setImageUploading(true);
+    try {
+      const url = await uploadToServer(file);
       form.setFieldValue("image", url);
-      onSuccess("ok");
-    } else onError();
+      onSuccess({ url });
+      message.success("Image uploaded");
+    } catch (error) {
+      message.error(
+        error.response?.data?.message || error.message || "Image upload failed",
+      );
+      onError(error);
+    } finally {
+      setImageUploading(false);
+    }
   };
 
   const handleSubmit = async () => {
-    const values = await form.validateFields();
     setSubmitting(true);
-
-    values.bio = bioContent || "";
-
     try {
-      const method = editingId ? "PUT" : "POST";
+      const values = await form.validateFields();
+      values.bio = bioContent || "";
+
       const url = editingId
         ? `${config.API_URL}/api/instructors/${editingId}`
         : `${config.API_URL}/api/instructors`;
 
-      if (method === "PUT") {
+      if (editingId) {
         await apiClient.put(url, values);
       } else {
         await apiClient.post(url, values);
       }
 
-      message.success("Saved!");
-      fetchData();
+      message.success(editingId ? "Instructor updated" : "Instructor created");
+      await fetchData();
       setShowModal(false);
       form.resetFields();
       setBioContent("");
       setEditingId(null);
-    } catch {
-      message.error("Save failed");
+    } catch (error) {
+      // Ant Design already renders field-level validation errors in the form.
+      if (error?.errorFields) return;
+      message.error(
+        error.response?.data?.message ||
+          error.response?.data?.errors?.[0]?.message ||
+          error.message ||
+          "Could not save instructor",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -277,11 +297,22 @@ const AdminInstructor = () => {
           </Form.Item>
 
           <Form.Item name="image" label="Image">
-            <Upload customRequest={handleUpload} showUploadList={false}>
-              <Button icon={<UploadOutlined />}>Upload</Button>
+            <Upload
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              customRequest={handleUpload}
+              showUploadList={false}
+              disabled={imageUploading}
+            >
+              <Button icon={<UploadOutlined />} loading={imageUploading}>
+                {imageUploading ? "Uploading image..." : "Upload"}
+              </Button>
             </Upload>
-            {form.getFieldValue("image") && (
-              <Image src={form.getFieldValue("image")} width={120} />
+            {imageValue && (
+              <Image
+                src={imageValue}
+                width={120}
+                style={{ marginTop: 12, objectFit: "cover" }}
+              />
             )}
           </Form.Item>
 
