@@ -17,9 +17,16 @@ const AssignedQuizSection = () => {
       try {
         setLoading(true);
         setError("");
+
+        const token = localStorage.getItem("token");
+        const headers = { Accept: "application/json" };
+        if (token && token !== "null" && token !== "undefined") {
+          headers.Authorization = `Bearer ${token}`;
+        }
+
         const response = await fetch(`${config.API_URL}/api/assigned-quizzes`, {
           credentials: "include",
-          headers: { Accept: "application/json" },
+          headers,
           signal: controller.signal,
         });
 
