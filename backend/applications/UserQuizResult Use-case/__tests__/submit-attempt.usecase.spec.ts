@@ -130,7 +130,7 @@ describe("SubmitAttemptUseCase", () => {
     ]);
   });
 
-  it("awards checkbox points only when every correct option and no wrong option is selected", async () => {
+  it("awards full checkbox points when all correct options are selected", async () => {
     const question = QuestionEntity.reconstitute({
       id: 21,
       quizId: 8,
@@ -171,13 +171,13 @@ describe("SubmitAttemptUseCase", () => {
         questionId: 21,
         answer: ["A", "B"],
         isCorrect: true,
-        score: 2,
+        score: 4,
       }),
     ]);
     expect(repository.update).toHaveBeenCalledWith("17", result);
   });
 
-  it("gives zero checkbox points when a wrong option is added to the correct selections", async () => {
+  it("deducts checkbox points for an extra incorrect selection", async () => {
     const question = QuestionEntity.reconstitute({
       id: 22,
       quizId: 8,
@@ -211,11 +211,13 @@ describe("SubmitAttemptUseCase", () => {
       { questionId: 22, answer: ["A", "B", "C"] },
     ]);
 
-    expect(submitted.score).toBe(0);
+    // Two correct selections earn 4 points, one incorrect selection deducts 2.
+    // The maximum is 4, so the whole quiz score is 50%.
+    expect(submitted.score).toBe(50);
     expect(submitted.passed).toBe(false);
     expect(submitted.answers[0]).toMatchObject({
       isCorrect: false,
-      score: 0,
+      score: 2,
     });
   });
 
@@ -343,7 +345,7 @@ describe("SubmitAttemptUseCase", () => {
       [["E", "F"], 0],
       [[], 0],
       [["A", "A", "B"], 4],
-    ])("grades %j as %i points", (selection, expectedScore) => {
+    ] as Array<[string[], number]>)("grades %j as %i points", (selection, expectedScore) => {
       const graded = question().grade(selection);
       expect(graded.score).toBe(expectedScore);
       expect(graded.maxScore).toBe(8);
