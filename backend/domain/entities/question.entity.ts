@@ -150,7 +150,8 @@ export class QuestionEntity {
         highlights: input.highlights,
         options: input.options,
       };
-    const blueprint = AnswerBlueprint.create(blueprintInput);
+    const extracted = extractClozeBlueprintFromHtml(questionText);
+    const blueprint = AnswerBlueprint.create(extracted ? { ...blueprintInput, ...extracted } : blueprintInput);
 
     if (!input.skipClozeValidation) {
       blueprint.assertMatchesText(questionText);
@@ -303,7 +304,8 @@ export class QuestionEntity {
     input: CreateAnswerBlueprintInput,
     skipValidation = false,
   ): void {
-    const blueprint = AnswerBlueprint.create(input);
+    const extracted = extractClozeBlueprintFromHtml(this.props.questionText);
+    const blueprint = AnswerBlueprint.create(extracted ? { ...input, ...extracted } : input);
     if (!skipValidation) {
       blueprint.assertMatchesText(this.props.questionText);
     }
