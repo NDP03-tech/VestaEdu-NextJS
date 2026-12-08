@@ -183,38 +183,35 @@ export class UserQuizResultEntity {
       throw new Error("This attempt has already been submitted");
     }
 
+    const answerByQuestionId = new Map<number, unknown>();
+    for (const item of rawAnswers) {
+      if (!answerByQuestionId.has(item.questionId)) {
+        answerByQuestionId.set(item.questionId, item.answer);
+      }
+    }
+
     let earned = 0;
     let possible = 0;
     let needsManual = false;
 
-    const graded: QuizAnswer[] = rawAnswers.map((a) => {
-      const question = questions.find((q) => q.id === a.questionId);
-
-      if (!question) {
-        // Câu hỏi không tồn tại trong quiz (dữ liệu bất thường) -> tính 0 điểm,
-        // không throw để không làm hỏng toàn bộ lượt nộp.
-        return {
-          questionId: a.questionId,
-          answer: a.answer,
-          isCorrect: false,
-          score: 0,
-          requiresManualGrading: false,
-          graderFeedback: null,
-        };
-      }
-
-      const result = question.grade(a.answer);
+    // Iterate the complete quiz question list, not the submitted answer list.
+    // An omitted answer is persisted as null and earns zero, while its points
+    // remain part of the quiz denominator.
+    const graded: QuizAnswer[] = questions.map((question) => {
+      const answer = answerByQuestionId.get(question.id);
+      const result = question.grade(answer);
 
       if (result.requiresManualGrading) {
         needsManual = true;
+        possible += question.points;
       } else {
         earned += result.score;
         possible += result.maxScore;
       }
 
       return {
-        questionId: a.questionId,
-        answer: a.answer,
+        questionId: question.id,
+        answer: answer ?? null,
         isCorrect: result.isCorrect,
         score: result.score,
         requiresManualGrading: result.requiresManualGrading,
@@ -270,7 +267,10 @@ export class UserQuizResultEntity {
     let possible = 0;
     for (const q of questions) {
       const a = this.props.answers.find((x) => x.questionId === q.id);
-      if (!a) continue;
+      if (!a) {
+        possible += q.points;
+        continue;
+      }
       if (a.requiresManualGrading) {
         possible += q.points;
         if (a.isCorrect !== null) earned += a.score;

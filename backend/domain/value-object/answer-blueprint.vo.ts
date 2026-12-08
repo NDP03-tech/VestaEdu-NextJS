@@ -281,13 +281,22 @@ export class AnswerBlueprint {
           }),
         );
 
+        const correctIndexes = this.options
+          .map((option, index) => option.isCorrect ? index : -1)
+          .filter((index) => index >= 0);
+        const exactMatch =
+          correctIndexes.length > 0 &&
+          userSet.size === correctIndexes.length &&
+          correctIndexes.every((index) => userSet.has(index));
+
+        // Checkbox is all-or-nothing: the question's configured points are
+        // awarded only when the selected set exactly equals the correct set.
+        max += pointsPerItem;
+        if (exactMatch) earned += pointsPerItem;
+
         this.options.forEach((opt, idx) => {
           const shouldSelect = opt.isCorrect;
           const wasSelected = userSet.has(idx);
-          if (shouldSelect) {
-            max += pointsPerItem;
-            if (wasSelected) earned += pointsPerItem;
-          }
           breakdown.push({
             label: opt.text,
             userAnswer: wasSelected,

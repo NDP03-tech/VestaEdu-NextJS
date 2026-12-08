@@ -150,7 +150,8 @@ export class QuestionEntity {
         highlights: input.highlights,
         options: input.options,
       };
-    const blueprint = AnswerBlueprint.create(blueprintInput);
+    const extracted = extractClozeBlueprintFromHtml(questionText);
+    const blueprint = AnswerBlueprint.create(extracted ? { ...blueprintInput, ...extracted } : blueprintInput);
 
     if (!input.skipClozeValidation) {
       blueprint.assertMatchesText(questionText);
@@ -267,6 +268,14 @@ export class QuestionEntity {
   updateText(text: string, opts: { skipClozeValidation?: boolean } = {}): void {
     if (!text?.trim()) throw new Error("questionText cannot be empty");
     const trimmed = text.trim();
+    const extracted = extractClozeBlueprintFromHtml(trimmed);
+    if (extracted) {
+      const current = this.answerBlueprint.toJSON();
+      this.props.answerBlueprint = AnswerBlueprint.create({
+        ...current,
+        ...extracted,
+      }).toJSON();
+    }
     if (!opts.skipClozeValidation) {
       this.answerBlueprint.assertMatchesText(trimmed);
     }
@@ -303,7 +312,8 @@ export class QuestionEntity {
     input: CreateAnswerBlueprintInput,
     skipValidation = false,
   ): void {
-    const blueprint = AnswerBlueprint.create(input);
+    const extracted = extractClozeBlueprintFromHtml(this.props.questionText);
+    const blueprint = AnswerBlueprint.create(extracted ? { ...input, ...extracted } : input);
     if (!skipValidation) {
       blueprint.assertMatchesText(this.props.questionText);
     }
