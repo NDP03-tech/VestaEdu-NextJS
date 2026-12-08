@@ -15,6 +15,7 @@ import QuestionFormTest from "./QuestionForm/QuestionFormTest";
 import questionService from "../services/questionService";
 import quizService from "../services/quizService";
 import { selectChangedQuestions } from "../services/quizBuilderSave";
+import "../styles/quiz-builder.css";
 
 const Spinner = ({ className = "h-4 w-4" }) => (
   <span
@@ -171,31 +172,31 @@ const QuizBuilder = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--va-bg-app)] pb-36 sm:pb-28">
+    <div className="qb-page min-h-screen bg-[var(--va-bg-app)] pb-36 sm:pb-28">
       {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-[color:var(--va-border)] bg-[var(--va-bg-header)]/95 shadow-sm backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1200px] items-center gap-3 px-4 py-3 sm:px-8 sm:py-4">
+      <header className="qb-header sticky top-0 z-40 border-b border-[color:var(--va-border)] bg-[var(--va-bg-header)]/95 shadow-sm backdrop-blur-xl">
+        <div className="qb-header__inner mx-auto flex max-w-[1200px] items-center gap-3 px-4 py-3 sm:px-8 sm:py-4">
           <button
             type="button"
             onClick={() => navigate("/quiz-manage")}
             aria-label="Back to quiz list"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] text-[color:var(--va-text-muted)] transition hover:border-[color:var(--va-brand)] hover:text-[color:var(--va-brand-text)] focus:outline-none focus:ring-2 focus:ring-[color:var(--va-brand)] focus:ring-offset-2"
+            className="qb-icon-button inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] text-[color:var(--va-text-muted)] transition hover:border-[color:var(--va-brand)] hover:text-[color:var(--va-brand-text)] focus:outline-none focus:ring-2 focus:ring-[color:var(--va-brand)] focus:ring-offset-2"
           >
             <ArrowLeft size={18} />
           </button>
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.12em] text-[color:var(--va-text-subtle)]">
+            <div className="qb-eyebrow flex items-center gap-2 text-xs font-medium uppercase tracking-[0.12em] text-[color:var(--va-text-subtle)]">
               <BookOpen size={13} />
               <span>Quiz management</span>
             </div>
 
-            <h1 className="m-0 truncate text-lg font-bold tracking-tight text-[color:var(--va-text)] sm:text-xl">
+            <h1 className="qb-header__title m-0 truncate text-lg font-bold tracking-tight text-[color:var(--va-text)] sm:text-xl">
               Quiz builder
             </h1>
           </div>
 
-          <div className="hidden items-center gap-2 rounded-full border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] px-3 py-2 text-xs font-semibold text-[color:var(--va-text-muted)] sm:flex">
+          <div className="qb-count-pill hidden items-center gap-2 rounded-full border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] px-3 py-2 text-xs font-semibold text-[color:var(--va-text-muted)] sm:flex">
             <FileQuestion size={15} />
             {questions.length}{" "}
             {questions.length === 1 ? "question" : "questions"}
@@ -204,8 +205,13 @@ const QuizBuilder = () => {
       </header>
 
       {/* Main content */}
-      <main className="mx-auto max-w-[1200px] px-4 py-6 sm:px-8 sm:py-8">
-        <section className="mb-8 rounded-2xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] p-5 shadow-sm sm:p-8">
+      <main className="qb-main mx-auto max-w-[1200px] px-4 py-6 sm:px-8 sm:py-8">
+        <section className="qb-panel qb-info-panel mb-8 rounded-2xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] p-5 shadow-sm sm:p-8">
+          <div className="qb-section-heading">
+            <span className="qb-section-heading__eyebrow">QUIZ CONFIGURATION</span>
+            <h2>Thông tin và cài đặt bài quiz</h2>
+            <p>Thiết lập nội dung, cách làm bài và trải nghiệm dành cho học viên.</p>
+          </div>
           <QuizInfo
             quizId={quizId}
             quizInfo={quizInfo}
@@ -213,15 +219,15 @@ const QuizBuilder = () => {
           />
         </section>
 
-        <section>
-          <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--va-brand-soft)] text-[color:var(--va-brand-text)]">
+        <section className="qb-questions-section">
+          <div className="qb-questions-toolbar mb-5 flex flex-col gap-3 rounded-2xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4">
+            <div className="qb-questions-heading flex items-center gap-3">
+              <div className="qb-questions-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--va-brand-soft)] text-[color:var(--va-brand-text)]">
                 <FileQuestion size={21} />
               </div>
 
               <div>
-                <h2 className="m-0 text-lg font-bold text-[color:var(--va-text)] sm:text-xl">
+                <h2 className="qb-questions-title m-0 text-lg font-bold text-[color:var(--va-text)] sm:text-xl">
                   Questions
                 </h2>
 
@@ -230,7 +236,7 @@ const QuizBuilder = () => {
                 </p>
               </div>
 
-              <span className="rounded-full bg-[var(--va-bg-app)] px-2.5 py-1 text-xs font-bold text-[color:var(--va-text-muted)]">
+              <span className="qb-question-count rounded-full bg-[var(--va-bg-app)] px-2.5 py-1 text-xs font-bold text-[color:var(--va-text-muted)]">
                 {questions.length}
               </span>
             </div>
@@ -238,7 +244,7 @@ const QuizBuilder = () => {
             <button
               type="button"
               onClick={() => handleAddQuestion({})}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[var(--va-brand)] px-4 py-2.5 text-sm font-semibold text-[color:var(--va-text-on-brand)] shadow-sm transition hover:-translate-y-0.5 hover:bg-[var(--va-brand-hover)] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[color:var(--va-brand)] focus:ring-offset-2"
+              className="qb-primary-button inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[var(--va-brand)] px-4 py-2.5 text-sm font-semibold text-[color:var(--va-text-on-brand)] shadow-sm transition hover:-translate-y-0.5 hover:bg-[var(--va-brand-hover)] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[color:var(--va-brand)] focus:ring-offset-2"
             >
               <Plus size={17} />
               Add question
@@ -246,7 +252,7 @@ const QuizBuilder = () => {
           </div>
 
           {questions.length === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed border-[color:var(--va-border-strong)] bg-[var(--va-bg-surface)] px-6 py-16 text-center sm:px-8">
+            <div className="qb-empty rounded-2xl border-2 border-dashed border-[color:var(--va-border-strong)] bg-[var(--va-bg-surface)] px-6 py-16 text-center sm:px-8">
               <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--va-brand-soft)] text-[color:var(--va-brand-text)]">
                 <FileQuestion size={26} />
               </div>
@@ -270,11 +276,11 @@ const QuizBuilder = () => {
               </button>
             </div>
           ) : (
-            <div className="flex flex-col gap-6">
+            <div className="qb-question-list flex flex-col gap-6">
               {questions.map((question, index) => (
                 <div
                   key={question.id || question.questionId || index}
-                  className={`rounded-2xl transition-shadow duration-200 ${
+                  className={`qb-question-focus rounded-2xl transition-shadow duration-200 ${
                     focusedQuestionId ===
                     (question.id || question.questionId)
                       ? "ring-2 ring-[color:var(--va-brand)] ring-offset-2"
@@ -298,8 +304,8 @@ const QuizBuilder = () => {
       </main>
 
       {/* Bottom toolbar - only one toolbar */}
-      <div className="fixed inset-x-0 bottom-0 z-[1000] px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] sm:px-6">
-        <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 rounded-2xl border border-[color:var(--va-border)] bg-[var(--va-bg-header)]/95 px-3 py-2 shadow-[0_-8px_30px_rgba(15,23,42,0.10)] backdrop-blur-xl sm:px-4">
+      <div className="qb-toolbar fixed inset-x-0 bottom-0 z-[1000] px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] sm:px-6">
+        <div className="qb-toolbar__inner mx-auto flex max-w-[1200px] items-center justify-between gap-3 rounded-2xl border border-[color:var(--va-border)] bg-[var(--va-bg-header)]/95 px-3 py-2 shadow-[0_-8px_30px_rgba(15,23,42,0.10)] backdrop-blur-xl sm:px-4">
           {/* Question summary */}
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--va-brand-soft)] text-[color:var(--va-brand-text)]">
