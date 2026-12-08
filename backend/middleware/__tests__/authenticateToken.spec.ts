@@ -19,7 +19,21 @@ describe("authenticateToken", () => {
     jest.clearAllMocks();
   });
 
-  it("returns 401 for an expired or invalid bearer token", () => {
+  it("returns 401 when no token is provided", () => {
+    const request = { headers: { authorization: "", cookie: "" } };
+    const response = createResponse();
+    const next = jest.fn();
+
+    authenticateToken(request, response, next);
+
+    expect(response.status).toHaveBeenCalledWith(401);
+    expect(response.json).toHaveBeenCalledWith({
+      message: "Token không được cung cấp.",
+    });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("returns 401 for an invalid bearer token", () => {
     jwt.verify.mockImplementation((_token, _secret, callback) => {
       callback(new Error("jwt expired"));
     });
@@ -36,6 +50,34 @@ describe("authenticateToken", () => {
       message: "Token không hợp lệ.",
     });
     expect(next).not.toHaveBeenCalled();
+  });
+
+  it("uses a valid bearer token when the access cookie is expired", () => {
+    const user = { id: 1, role: "student" };
+    jwt.verify.mockImplementation((token, _secret, callback) => {
+      if (token === "expired-cookie") callback(new Error("jwt expired"));
+      else callback(null, user);
+    });
+    const request = {
+      headers: {
+        authorization: "Bearer valid-token",
+        cookie: "vesta_access_token=expired-cookie",
+      },
+    };
+    const response = createResponse();
+    const next = jest.fn();
+
+    authenticateToken(request, response, next);
+
+    expect(jwt.verify).toHaveBeenNthCalledWith(
+      1,
+      "expired-cookie",
+      process.env.ACCESS_TOKEN_SECRET,
+      expect.any(Function),
+    );
+    expect(request.user).toEqual(user);
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(response.status).not.toHaveBeenCalled();
   });
 
   it("sets the decoded user and continues for a valid bearer token", () => {
