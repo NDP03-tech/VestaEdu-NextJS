@@ -1,13 +1,17 @@
 import React from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import QuizRunner from "./QuizRunner";
+import QuizStartScreen from "./QuizStartScreen";
 
 jest.mock("../QuestionRenderer", () => ({
   __esModule: true,
-  default: ({ question }) =>
+  default: ({ question, initialAnswer }) =>
     require("react").createElement(
       "div",
-      { "data-testid": "rendered-question" },
+      {
+        "data-testid": "rendered-question",
+        "data-initial": JSON.stringify(initialAnswer ?? null),
+      },
       String(question.id),
     ),
 }));
@@ -62,6 +66,15 @@ describe("QuizRunner IELTS computer-delivered layout", () => {
     ).toBeInTheDocument();
   });
 
+  it("restores a Reading answer object when coming back to the question", () => {
+    renderRunner([reading(7)], {
+      initialAnswers: { 7: { gap_0: "beads", dropdown_0: "ordinary" } },
+    });
+    expect(
+      JSON.parse(screen.getByTestId("rendered-question").dataset.initial),
+    ).toEqual({ gap_0: "beads", dropdown_0: "ordinary" });
+  });
+
   it("keeps the normal question card for non-reading quizzes", () => {
     const { container } = renderRunner([mcq(1), mcq(2)]);
 
@@ -86,5 +99,27 @@ describe("QuizRunner IELTS computer-delivered layout", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Thoát" }));
     expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it("treats a Writing task as its own Part with the minimum word hint", () => {
+    const { container } = renderRunner([
+      mcq(1),
+      { id: 2, question_type: "essay", minWords: 250 },
+    ]);
+    // Câu 1 là Part 1; Writing là Part 2
+    fireEvent.click(screen.getByRole("button", { name: /^Part 2/ }));
+    expect(screen.getByText("Viết ít nhất 250 từ.")).toBeInTheDocument();
+    expect(container.querySelector('[data-layout="split"]')).not.toBeNull();
+  });
+});
+
+describe("QuizStartScreen IELTS information page", () => {
+  it("shows time limit and starts the exam", () => {
+    const onStart = jest.fn();
+    render(<QuizStartScreen instruction="<p>Read carefully</p>" timeLimit={60} onStart={onStart} />);
+    expect(screen.getByText("60 phút")).toBeInTheDocument();
+    expect(screen.getByText("Read carefully")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Bắt đầu làm bài/ }));
+    expect(onStart).toHaveBeenCalledTimes(1);
   });
 });

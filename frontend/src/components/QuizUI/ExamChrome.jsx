@@ -201,15 +201,15 @@ export function ConfirmSubmitModal({ open, total, answered, flagged, onCancel, o
   return (
     <div className="ielts-modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
       <div className="ielts-modal" role="dialog" aria-modal="true" aria-labelledby="ielts-confirm-title">
-        <h2 id="ielts-confirm-title" className="ielts-modal__title">Nộp bài?</h2>
-        <p className="ielts-modal__body">Sau khi nộp bạn không thể sửa đáp án.</p>
+        <h2 id="ielts-confirm-title" className="ielts-modal__title">Kết thúc bài thi?</h2>
+        <p className="ielts-modal__body">Sau khi nộp bài, bạn sẽ không thể quay lại để sửa đáp án.</p>
         <ul className="ielts-modal__list">
           <li><span>Đã trả lời</span><b>{answered}/{total}</b></li>
           <li data-warn={unanswered > 0 ? "true" : undefined}><span>Chưa trả lời</span><b>{unanswered}</b></li>
           <li data-warn={flagged > 0 ? "true" : undefined}><span>Đánh dấu xem lại</span><b>{flagged}</b></li>
         </ul>
         <div className="ielts-modal__actions">
-          <button type="button" className="ielts-btn" onClick={onCancel}>Làm tiếp</button>
+          <button type="button" className="ielts-btn" onClick={onCancel}>Quay lại bài thi</button>
           <button type="button" ref={confirmRef} className="ielts-btn ielts-btn--primary" onClick={onConfirm}>Nộp bài</button>
         </div>
       </div>

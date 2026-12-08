@@ -99,10 +99,11 @@
   flex: 1; min-height: 0; height: auto;
   grid-template-columns: var(--cd-cols, 1fr 10px 1fr);
 }
-.ielts-cd .ielts-pane { border-inline-end: 0; }
+.ielts-cd .ielts-pane { border-inline-end: 0; box-sizing: border-box; min-height: 0; }
 .ielts-cd .ielts-pane--question { background: var(--surface-question); }
 
 .ielts-cd .ielts-divider-handle {
+  display: block; /* ielts-utilities.css ẩn thanh kéo dưới 1024px */
   position: relative; width: 10px; background: var(--surface-sunken);
   border-inline: 1px solid var(--border-strong); touch-action: none;
 }
@@ -119,18 +120,13 @@
 .ielts-cd .ielts-hl-toolbar { z-index: var(--z-dropdown); }
 .ielts-cd .ielts-hl-toolbar .ielts-btn { min-height: 32px; }
 
-/* Tab Bài đọc | Câu hỏi chỉ hiện trên tablet/mobile */
-.ielts-cd-tabs { display: none; }
-@media (max-width: 1023px) {
-  .ielts-cd-tabs { display: flex; flex: none; border-bottom: 1px solid var(--border-strong); background: var(--surface-raised); }
-  .ielts-cd-tabs button {
-    flex: 1; padding: var(--space-3); border: 0; border-bottom: 3px solid transparent; background: transparent;
-    color: var(--text-secondary); font: var(--weight-semibold) var(--text-sm) var(--font-ui); cursor: pointer;
-  }
-  .ielts-cd-tabs button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--text-primary); }
-  .ielts-cd .ielts-cd-split { grid-template-columns: 1fr; }
-  .ielts-cd .ielts-pane[data-mobile-hidden="true"] { display: none; }
+/* Hai khung luôn hiện cùng lúc. Điện thoại dọc (<700px): xếp trên–dưới, thanh kéo nằm ngang */
+.ielts-cd .ielts-cd-split[data-stacked="true"] .ielts-divider-handle {
+  width: auto; height: 10px; cursor: row-resize;
+  border-inline: 0; border-block: 1px solid var(--border-strong);
 }
+.ielts-cd .ielts-cd-split[data-stacked="true"] .ielts-divider-handle::after { width: 36px; height: 4px; }
+.ielts-cd .ielts-cd-split[data-stacked="true"] .ielts-pane { padding: var(--space-3) var(--space-4); }
 
 /* ---------- Chân trang: Part + số câu ---------- */
 .ielts-cd .ielts-footer {
@@ -186,6 +182,121 @@ button.ielts-cd-part:hover { background: var(--surface-sunken); color: var(--tex
   .ielts-cd .ielts-header__progress,
   .ielts-cd .ielts-timer__label,
   .ielts-cd .ielts-legend { display: none; }
-  .ielts-cd .ielts-footer { flex-wrap: wrap; }
+  .ielts-cd .ielts-footer { flex-wrap: wrap; row-gap: var(--space-2); }
+  .ielts-cd .ielts-footer__nav.ielts-cd-parts { flex: 1 1 100%; min-width: 0; overflow-x: auto; }
+  .ielts-cd .ielts-footer__actions { flex: 1 1 100%; justify-content: flex-end; }
   .ielts-cd-subbar__text { display: none; }
 }
+
+/* =====================================================================
+   Trang hướng dẫn / kết thúc bài thi
+   ===================================================================== */
+.ielts-cd-info { width: 100%; max-width: 46rem; margin: 0 auto; padding: var(--space-6) 0; display: grid; gap: var(--space-4); }
+.ielts-cd-info--center { text-align: center; justify-items: center; }
+.ielts-cd-info--center > * { max-width: 100%; }
+.ielts-cd-info__meta { margin: 0; color: var(--text-secondary); font-size: var(--text-base); }
+.ielts-cd-info__note { margin: 0; padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: var(--text-sm); }
+.ielts-cd-finish__tick {
+  width: 56px; height: 56px; display: grid; place-items: center; border-radius: var(--radius-full);
+  background: var(--result-correct-bg); color: var(--result-correct-text);
+}
+.ielts-cd-finish__title { margin: 0; font-size: var(--text-xl); font-weight: var(--weight-bold); }
+.ielts-cd .ielts-instructions { border-radius: var(--radius-sm); }
+
+/* =====================================================================
+   Writing: đề bài | bài viết
+   ===================================================================== */
+.ielts-writing-task { max-width: 46rem; }
+.ielts-writing-task__tag { margin: 0 0 var(--space-3); font-size: var(--text-lg); font-weight: var(--weight-bold); }
+.ielts-writing-task__req { margin: var(--space-4) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); }
+.ielts-writing-answer { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.ielts-writing-textarea {
+  flex: 1; min-height: 240px; width: 100%; resize: none; box-sizing: border-box;
+  padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: 2px;
+  background: var(--surface-raised); color: var(--text-primary);
+  font: inherit; font-size: calc(1rem * var(--text-scale, 1)); line-height: 1.7;
+}
+.ielts-writing-textarea:focus { outline: 2px solid var(--text-primary); outline-offset: 0; }
+.ielts-writing-textarea:disabled { background: var(--surface-sunken); cursor: default; }
+.ielts-writing-count { flex: none; padding-top: var(--space-2); font-size: var(--text-sm); color: var(--text-secondary); }
+.ielts-writing-count strong { color: var(--text-primary); }
+
+/* =====================================================================
+   Ô điền đáp án, dropdown, lựa chọn: vuông vức, nét mảnh như đề thi thật
+   (inline-style trong renderer nên cần !important cho hình dạng)
+   ===================================================================== */
+.ielts-cd .gap-input,
+.ielts-cd .gap-dropdown {
+  border-width: 1px !important; border-radius: 2px !important; box-shadow: none !important;
+  min-height: 30px; text-align: center; color: var(--text-primary);
+}
+.ielts-cd .gap-input:not(.correct-answer):not(.incorrect-answer),
+.ielts-cd .gap-dropdown:not(.correct-answer):not(.incorrect-answer) { border-color: var(--text-primary) !important; }
+.ielts-cd .gap-input:focus,
+.ielts-cd .gap-dropdown:focus { outline: 2px solid var(--text-primary); outline-offset: 0; }
+
+.ielts-cd .ielts-option { border-radius: 2px; border: 1px solid var(--border-strong); background: var(--surface-raised); }
+.ielts-cd .ielts-option input[type="radio"],
+.ielts-cd .ielts-option input[type="checkbox"] { accent-color: var(--text-primary) !important; }
+.ielts-cd .ielts-option__badge { border-radius: 2px; background: transparent; border-color: var(--text-primary); color: var(--text-primary); }
+.ielts-cd .ielts-option[data-state="selected"] { background: var(--surface-sunken); border: 2px solid var(--text-primary); }
+.ielts-cd .ielts-option[data-state="selected"] .ielts-option__badge { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface-raised); }
+
+/* Hộp thoại xác nhận nộp bài */
+.ielts-cd .ielts-modal { border-radius: var(--radius-sm); }
+.ielts-cd .ielts-modal__actions .ielts-btn--primary { background: var(--cd-chrome-bg); border-color: var(--cd-chrome-bg); color: var(--cd-chrome-text); }
+
+/* Làm phẳng thẻ câu hỏi: đề thi thật không có card, viền xanh hay badge màu */
+.ielts-cd .ielts-qcard { border: 0; background: transparent; }
+.ielts-cd .ielts-qcard__head { background: transparent; border-bottom: 1px solid var(--border-subtle); padding-inline: 0; }
+.ielts-cd .ielts-qcard__body { padding-inline: 0; }
+.ielts-cd .ielts-qbadge { background: transparent; color: var(--text-primary); padding-inline: 0; font-weight: var(--weight-bold); }
+.ielts-cd .ielts-instructions { background: transparent; border: 0; border-radius: 0; padding: 0; color: var(--text-primary); }
+.ielts-cd .ielts-option { box-sizing: border-box; width: 100%; }
+
+/* =====================================================================
+   Chuẩn hóa so với CSS toàn cục của app (Bootstrap / SCSS / Tailwind)
+   ===================================================================== */
+.ielts-cd .ielts-btn {
+  font-size: var(--text-sm); font-weight: var(--weight-semibold); line-height: 1.2;
+  min-height: 40px; padding: 0 var(--space-4); box-sizing: border-box;
+}
+.ielts-cd .ielts-cd-subbar__actions .ielts-btn { min-height: 36px; }
+.ielts-cd .ielts-option input { margin: 0; align-self: center; }
+.ielts-cd .gap-input,
+.ielts-cd .gap-dropdown { height: 32px !important; padding-block: 0 !important; line-height: 1.2; }
+.ielts-cd .ielts-passage-body :is(h1, h2, h3, h4) {
+  color: var(--text-primary) !important; font-family: inherit; font-size: 1.25em; font-weight: var(--weight-bold); margin: 0 0 0.75em;
+}
+
+/* Các renderer dùng Tailwind (blank-boxes, dropdown sinh tự động, kéo-thả): bỏ thẻ trắng, bóng, bo tròn, màu xanh */
+.ielts-cd .shadow-sm,
+.ielts-cd .shadow { box-shadow: none !important; }
+.ielts-cd .rounded-xl,
+.ielts-cd .rounded-lg { border-radius: 2px !important; }
+.ielts-cd .rendered-question.bg-white { background: transparent !important; border: 0 !important; padding: 0 !important; }
+.ielts-cd .bg-blue-50,
+.ielts-cd .bg-slate-50 { background: var(--surface-sunken) !important; }
+.ielts-cd .border-blue-200,
+.ielts-cd .border-slate-200,
+.ielts-cd .border-slate-300 { border-color: var(--border-strong) !important; }
+.ielts-cd .text-blue-500,
+.ielts-cd .text-blue-600 { color: var(--text-primary) !important; }
+.ielts-cd .bg-emerald-500 { background: var(--text-primary) !important; }
+.ielts-cd .drag-drop-gap { border-style: solid !important; border-width: 1px !important; border-color: var(--text-primary) !important; border-radius: 2px !important; }
+
+/* Find-highlight dùng Ant Design */
+.ielts-cd .ant-card,
+.ielts-cd .ant-alert,
+.ielts-cd .ant-btn,
+.ielts-cd .ant-tag { border-radius: 2px !important; box-shadow: none !important; }
+.ielts-cd .ant-card { border-color: var(--border-strong); background: transparent; }
+.ielts-cd .ant-alert-info { background: var(--surface-sunken); border-color: var(--border-strong); color: var(--text-primary); }
+.ielts-cd .ant-alert-info .ant-alert-icon,
+.ielts-cd .ant-alert-info .anticon { color: var(--text-primary); }
+.ielts-cd .ant-btn-primary { background: var(--cd-chrome-bg) !important; border-color: var(--cd-chrome-bg) !important; color: var(--cd-chrome-text) !important; }
+
+/* Tiêu đề h2–h4 trong khu làm bài: dùng màu chữ theo theme, không lấy màu xanh toàn cục */
+.ielts-cd :is(h2, h3, h4):not(.ielts-brand__title) { color: var(--text-primary) !important; }
+
+.ielts-cd .gap-dropdown { min-width: 8.5rem; max-width: 100%; }

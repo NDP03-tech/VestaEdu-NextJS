@@ -36,15 +36,19 @@ const hasValue = (v) => {
   return true;
 };
 
+const questionKind = (q) => q?.questionType || q?.question_type;
 const isReadingQuestion = (q) =>
-  (q?.questionType || q?.question_type) === "reading" && Boolean(q?.readingContent || q?.reading_content);
+  questionKind(q) === "reading" && Boolean(q?.readingContent || q?.reading_content);
+const isWritingQuestion = (q) => questionKind(q) === "essay";
+/** Dạng cần màn hình chia đôi: Reading (bài đọc | câu hỏi) và Writing (đề | bài viết). */
+const isSplitQuestion = (q) => isReadingQuestion(q) || isWritingQuestion(q);
 
 /** Mỗi bài Reading là một Part riêng; các câu thường liền nhau gom chung một Part. */
 const buildPartRanges = (questions) => {
   const ranges = [];
   questions.forEach((q, index) => {
     const last = ranges[ranges.length - 1];
-    const reading = isReadingQuestion(q);
+    const reading = isSplitQuestion(q);
     if (last && !reading && !last.reading) {
       last.end = index;
     } else {
@@ -353,10 +357,10 @@ const QuizRunner = ({
       case "blank-boxes":
       case "generated-dropdowns":
       case "drag-drop-matching":
+      case "reading": // đáp án Reading là object {gap_0, dropdown_0, ...}; phải khôi phục khi quay lại câu
         return typeof answer === "object" && answer !== null ? answer : {};
       case "multiple-choice":
       case "essay":
-      case "reading":
       case "speaking":
         return typeof answer === "string" ? answer : "";
       default:
@@ -364,7 +368,7 @@ const QuizRunner = ({
     }
   };
 
-  const hasReading = displayedQuestions.some(isReadingQuestion);
+  const hasReading = displayedQuestions.some(isSplitQuestion);
   const shouldShowOnePerPage =
     (onePerPage || hasReading) && displayedQuestions.length > 1;
 
@@ -483,16 +487,19 @@ const QuizRunner = ({
 
   const currentQuestion = displayedQuestions[currentIndex];
   const splitLayout =
-    isReadingQuestion(currentQuestion) && (shouldShowOnePerPage || total === 1);
+    isSplitQuestion(currentQuestion) && (shouldShowOnePerPage || total === 1);
 
   const partFirst = activePart ? activePart.items[0]?.number : 1;
   const partLast = activePart
     ? activePart.items[activePart.items.length - 1]?.number
     : total;
   const subBarTitle = parts.length > 1 ? activePart?.label : "Câu hỏi";
-  const subBarText = splitLayout
-    ? `Đọc đoạn văn và trả lời câu hỏi ${formatRange(partFirst, partLast)}.`
-    : `Trả lời câu hỏi ${formatRange(partFirst, partLast)}.`;
+  const writingMin = currentQuestion?.minWords || 150;
+  const subBarText = isWritingQuestion(currentQuestion)
+    ? `Viết ít nhất ${writingMin} từ.`
+    : splitLayout
+      ? `Đọc đoạn văn và trả lời câu hỏi ${formatRange(partFirst, partLast)}.`
+      : `Trả lời câu hỏi ${formatRange(partFirst, partLast)}.`;
 
   const notices = (
     <>

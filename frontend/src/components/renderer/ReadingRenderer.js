@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Tooltip } from "antd";
+import SplitPane from "./SplitPane";
 import "./ReadingRenderer.css";
 
 const ReadingRenderer = ({
@@ -13,14 +14,10 @@ const ReadingRenderer = ({
   editable = true,
 }) => {
   const [answers, setAnswers] = useState(initialAnswer || {});
-  const [splitRatio, setSplitRatio] = useState(50);
-  const [mobileTab, setMobileTab] = useState("passage");
   const [shuffledOptions, setShuffledOptions] = useState({});
   const [hlTool, setHlTool] = useState(null);
-  const splitRef = useRef(null);
   const passagePaneRef = useRef(null);
   const passageRef = useRef(null);
-  const draggingRef = useRef(false);
 
   useEffect(() => {
     if (
@@ -290,30 +287,6 @@ const ReadingRenderer = ({
     return walkNodes(container);
   };
 
-  // ---------- Chia đôi màn hình: kéo thanh phân cách ----------
-  const clampRatio = (value) => Math.min(75, Math.max(25, Math.round(value)));
-  const onDividerPointerDown = (e) => {
-    draggingRef.current = true;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-  };
-  const onDividerPointerMove = (e) => {
-    if (!draggingRef.current || !splitRef.current) return;
-    const rect = splitRef.current.getBoundingClientRect();
-    setSplitRatio(clampRatio(((e.clientX - rect.left) / rect.width) * 100));
-  };
-  const onDividerPointerUp = () => {
-    draggingRef.current = false;
-  };
-  const onDividerKeyDown = (e) => {
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      setSplitRatio((r) => clampRatio(r - 5));
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      setSplitRatio((r) => clampRatio(r + 5));
-    }
-  };
-
   // ---------- Highlight văn bản trong bài đọc (như bản thi máy) ----------
   const toolPosition = (rect) => {
     const pane = passagePaneRef.current;
@@ -403,38 +376,11 @@ const ReadingRenderer = ({
   }, [closeToolOnEscape]);
 
   return (
-    <div className="ielts-cd-split-wrap">
-      <div className="ielts-cd-tabs" role="tablist" aria-label="Chuyển giữa bài đọc và câu hỏi">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobileTab === "passage"}
-          onClick={() => setMobileTab("passage")}
-        >
-          Bài đọc
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobileTab === "questions"}
-          onClick={() => setMobileTab("questions")}
-        >
-          Câu hỏi
-        </button>
-      </div>
-
-      <div
-        ref={splitRef}
-        className="ielts-split-layout ielts-cd-split"
-        style={{ "--cd-cols": `${splitRatio}fr 10px ${100 - splitRatio}fr` }}
-      >
-        <div
-          ref={passagePaneRef}
-          className="ielts-pane ielts-pane--passage"
-          data-mobile-hidden={mobileTab !== "passage" ? "true" : undefined}
-          style={{ position: "relative" }}
-          onScroll={() => setHlTool(null)}
-        >
+    <SplitPane
+      leftPaneRef={passagePaneRef}
+      onLeftScroll={() => setHlTool(null)}
+      left={
+        <>
           <div
             ref={passageRef}
             className="ielts-passage-body"
@@ -458,32 +404,10 @@ const ReadingRenderer = ({
               )}
             </div>
           )}
-        </div>
-
-        <div
-          className="ielts-divider-handle"
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Kéo để đổi độ rộng bài đọc và câu hỏi"
-          aria-valuemin={25}
-          aria-valuemax={75}
-          aria-valuenow={splitRatio}
-          tabIndex={0}
-          onPointerDown={onDividerPointerDown}
-          onPointerMove={onDividerPointerMove}
-          onPointerUp={onDividerPointerUp}
-          onPointerCancel={onDividerPointerUp}
-          onKeyDown={onDividerKeyDown}
-        />
-
-        <div
-          className="ielts-pane ielts-pane--question"
-          data-mobile-hidden={mobileTab !== "questions" ? "true" : undefined}
-        >
-          <div className="ielts-qpane-body rendered-question">{parseQuestionText()}</div>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+      right={<div className="ielts-qpane-body rendered-question">{parseQuestionText()}</div>}
+    />
   );
 };
 
