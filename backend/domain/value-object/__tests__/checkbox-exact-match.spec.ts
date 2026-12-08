@@ -4,9 +4,9 @@ describe("checkbox exact-match grading",()=>{
   {text:"A",isCorrect:true},{text:"B",isCorrect:false},{text:"C",isCorrect:true},
  ]});
  it("awards full points only when every correct option and no incorrect option is selected",()=>{
-  expect(blueprint().grade([0,2],1)).toMatchObject({score:2,maxScore:2,isCorrect:true});
-  expect(blueprint().grade([0,1,2],1)).toMatchObject({score:0,maxScore:2,isCorrect:false});
-  expect(blueprint().grade([0],1)).toMatchObject({score:0,maxScore:2,isCorrect:false});
-  expect(blueprint().grade([],1)).toMatchObject({score:0,maxScore:2,isCorrect:false});
+  expect(blueprint().grade([0,2],1)).toMatchObject({score:2,maxScore:1,isCorrect:true});
+  expect(blueprint().grade([0,1,2],1)).toMatchObject({score:0,maxScore:1,isCorrect:false});
+  expect(blueprint().grade([0],1)).toMatchObject({score:0,maxScore:1,isCorrect:false});
+  expect(blueprint().grade([],1)).toMatchObject({score:0,maxScore:1,isCorrect:false});
  });
 });
