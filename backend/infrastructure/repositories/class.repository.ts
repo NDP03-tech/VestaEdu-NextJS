@@ -5,6 +5,7 @@ import { Class } from "../persistence/Class";
 import { ClassStudent } from "../persistence/classStudents";
 import { ClassQuiz } from "../persistence/ClassQuiz";
 import { User, UserRole } from "../persistence/User";
+import { Quiz } from "../persistence/Quiz";
 import { In } from "typeorm";
 import { ClassMapper } from "../mapper/class.mapper";
 import { ClassMembershipRepository } from "../../applications/Class Use-case/class.specialized.use-case.interface";
@@ -17,6 +18,7 @@ export class ClassRepository
     private readonly studentRepository: Repository<ClassStudent>,
     private readonly quizRepository: Repository<ClassQuiz>,
     private readonly userRepository?: Repository<User>,
+    private readonly quizEntityRepository?: Repository<Quiz>,
   ) {}
 
   async create(entity: ClassEntity): Promise<void> {
@@ -108,6 +110,15 @@ export class ClassRepository
 
   async addQuiz(classId: string, quizId: number): Promise<void> {
     const normalizedClassId = Number(classId);
+    if (!Number.isSafeInteger(quizId) || quizId <= 0) {
+      throw new Error("quizId must be a valid positive integer");
+    }
+    if (this.quizEntityRepository) {
+      const quiz = await this.quizEntityRepository.findOneBy({ id: quizId });
+      if (!quiz || quiz.status !== "published") {
+        throw new Error("Only existing published quizzes can be assigned to a class");
+      }
+    }
     const existing = await this.quizRepository.findOneBy({
       class_id: normalizedClassId,
       quiz_id: quizId,
