@@ -183,6 +183,17 @@ export class ClassRepository
     studentIds: number[],
   ): Promise<void> {
     const desiredIds = new Set(studentIds.map(Number));
+    if (desiredIds.size && this.userRepository) {
+      const validStudents = await this.userRepository.find({
+        where: { id: In([...desiredIds]), role: UserRole.STUDENT },
+        select: { id: true },
+      });
+      if (validStudents.length !== desiredIds.size) {
+        throw new ClassInputValidationError(
+          "Only users with the student role can be assigned to a class",
+        );
+      }
+    }
     const existingRows = await this.studentRepository.findBy({ class_id: classId });
     const existingByUserId = new Map(existingRows.map((row) => [row.user_id, row]));
     const rowsToSave: ClassStudent[] = [];
