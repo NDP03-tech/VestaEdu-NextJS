@@ -1,194 +1,272 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import CalendarHeatmap from "react-calendar-heatmap";
 import "react-calendar-heatmap/dist/styles.css";
 import { subDays } from "date-fns";
 import { motion } from "framer-motion";
-import { TrendingUp, CalendarDays, Award, Zap, Activity } from "lucide-react";
+import { Activity, Award, BookOpen, CalendarDays, Flame, Sparkles, TrendingUp, Zap } from "lucide-react";
 import QuoteOfTheDay from "../../components/QuoteOfTheDay";
 import AssignedQuizSection from "./AssignedQuizSection";
 import config from "../../config";
+import { unwrapApiList } from "../../utils/apiResponse";
+
+const INITIAL_STATS = { totalQuizzes: 0, thisWeek: 0, streak: 0, bestDay: 0 };
 
 const STAT_CARDS = [
-  { key: "totalQuizzes", label: "Total Quizzes", icon: Award, suffix: "", background: "linear-gradient(135deg, #6366f1 0%, #7c3aed 100%)", shadow: "0 14px 30px rgba(99,102,241,.22)" },
-  { key: "thisWeek", label: "This Week", icon: TrendingUp, suffix: "", background: "linear-gradient(135deg, #d946ef 0%, #f43f5e 100%)", shadow: "0 14px 30px rgba(244,63,94,.20)" },
-  { key: "streak", label: "Current Streak", icon: Zap, suffix: "days", background: "linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%)", shadow: "0 14px 30px rgba(6,182,212,.20)" },
-  { key: "bestDay", label: "Best Day", icon: CalendarDays, suffix: "quizzes", background: "linear-gradient(135deg, #10b981 0%, #14b8a6 100%)", shadow: "0 14px 30px rgba(16,185,129,.20)" },
+  { key: "totalQuizzes", label: "Total Quizzes", description: "Published quizzes assigned to you", icon: BookOpen, accent: "from-indigo-500 to-violet-600", iconTone: "bg-indigo-50 text-indigo-600" },
+  { key: "thisWeek", label: "This Week", description: "Quiz submissions in the last 7 days", icon: TrendingUp, accent: "from-sky-500 to-cyan-500", iconTone: "bg-sky-50 text-sky-600" },
+  { key: "streak", label: "Current Streak", description: "Consecutive days with quiz activity", icon: Flame, accent: "from-orange-500 to-rose-500", iconTone: "bg-orange-50 text-orange-600", suffix: "days" },
+  { key: "bestDay", label: "Best Day", description: "Your highest number of submissions", icon: Award, accent: "from-emerald-500 to-teal-500", iconTone: "bg-emerald-50 text-emerald-600", suffix: "quizzes" },
 ];
+
+const getDateKey = (value) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+};
+
+const calculateStreak = (dates) => {
+  const activeDates = new Set(dates);
+  const cursor = new Date();
+  cursor.setHours(0, 0, 0, 0);
+  if (!activeDates.has(getDateKey(cursor))) cursor.setDate(cursor.getDate() - 1);
+  let streak = 0;
+  while (activeDates.has(getDateKey(cursor))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+};
+
+const calculateActivityStats = (attempts) => {
+  const counts = new Map();
+  attempts.forEach((attempt) => {
+    if (!attempt?.submittedAt) return;
+    const date = getDateKey(attempt.submittedAt);
+    if (date) counts.set(date, (counts.get(date) || 0) + 1);
+  });
+  const activityData = [...counts.entries()].map(([date, count]) => ({ date, count }));
+
+  const now = new Date();
+  const weekStart = new Date(now);
+  weekStart.setHours(0, 0, 0, 0);
+  weekStart.setDate(weekStart.getDate() - 6);
+  const thisWeek = attempts.filter((attempt) => {
+    if (!attempt?.submittedAt) return false;
+    const date = new Date(attempt.submittedAt);
+    return !Number.isNaN(date.getTime()) && date >= weekStart && date <= now;
+  }).length;
+
+  return {
+    activityData,
+    thisWeek,
+    streak: calculateStreak(activityData.map((item) => item.date)),
+    bestDay: Math.max(0, ...activityData.map((item) => item.count)),
+  };
+};
 
 const UserDashboard = () => {
   const [activityData, setActivityData] = useState([]);
-  const [stats, setStats] = useState({ totalQuizzes: 0, thisWeek: 0, streak: 0, bestDay: 0 });
+  const [stats, setStats] = useState(INITIAL_STATS);
+  const [loading, setLoading] = useState(true);
+  const [statsError, setStatsError] = useState("");
+  const [studentName, setStudentName] = useState("");
 
-  const fetchQuizzesWithLatestAttempts = async (userId, token) => {
-    const response = await fetch(`${config.API_URL}/api/${userId}/quizzes`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok) throw new Error("Unable to load quizzes");
-    const quizzes = await response.json();
-
-    return Promise.all(quizzes.map(async (quiz) => {
-      const attemptResponse = await fetch(`${config.API_URL}/api/results/latest/${quiz.id}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!attemptResponse.ok) return { ...quiz, latestAttempt: null };
-      return { ...quiz, latestAttempt: await attemptResponse.json() };
-    }));
-  };
-
-  const convertToHeatmapData = (quizAttempts) => {
-    const dateMap = {};
-    quizAttempts.forEach(({ latestAttempt }) => {
-      if (latestAttempt?.submittedAt) {
-        const date = latestAttempt.submittedAt.split("T")[0];
-        dateMap[date] = (dateMap[date] || 0) + 1;
-      }
-    });
-    return Object.entries(dateMap).map(([date, count]) => ({ date, count }));
-  };
-
-  const calculateStats = (heatmapData) => {
-    const total = heatmapData.reduce((sum, item) => sum + item.count, 0);
-    const now = new Date();
-    const weekAgo = subDays(now, 7);
-    const thisWeek = heatmapData
-      .filter(({ date }) => {
-        const itemDate = new Date(date);
-        return itemDate >= weekAgo && itemDate <= now;
-      })
-      .reduce((sum, item) => sum + item.count, 0);
-    const bestDay = Math.max(...heatmapData.map((item) => item.count), 0);
-    const activityDates = new Set(heatmapData.filter((item) => item.count > 0).map((item) => item.date));
-    const cursor = new Date();
-    let streak = 0;
-    while (activityDates.has(cursor.toISOString().slice(0, 10))) {
-      streak += 1;
-      cursor.setDate(cursor.getDate() - 1);
-    }
-    return { totalQuizzes: total, thisWeek, streak, bestDay };
-  };
+  const todayLabel = useMemo(() => new Intl.DateTimeFormat(undefined, {
+    weekday: "long", month: "long", day: "numeric", year: "numeric",
+  }).format(new Date()), []);
 
   useEffect(() => {
-    let active = true;
-    const init = async () => {
+    const controller = new AbortController();
+    const fetchJson = async (url, token) => {
+      const response = await fetch(url, {
+        credentials: "include",
+        headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error(`Request failed (${response.status})`);
+      return response.json();
+    };
+
+    const loadDashboard = async () => {
       try {
+        setLoading(true);
+        setStatsError("");
         const token = localStorage.getItem("token");
         const user = JSON.parse(localStorage.getItem("user") || "null");
-        if (!user?.id || !token) return;
-        const combined = await fetchQuizzesWithLatestAttempts(user.id, token);
-        const data = convertToHeatmapData(combined);
-        if (active) {
-          setActivityData(data);
-          setStats(calculateStats(data));
+        if (!token || !user?.id) throw new Error("Please sign in again to load your learning statistics.");
+
+        setStudentName(user.firstName || user.first_name || user.name || user.fullName || "");
+
+        // Total Quizzes must count assigned published quizzes, including those not attempted yet.
+        const assignedResponse = await fetchJson(`${config.API_URL}/api/assigned-quizzes`, token);
+        const assignedQuizzes = unwrapApiList(assignedResponse);
+        const uniqueAssignedQuizzes = new Map(assignedQuizzes.map((quiz) => [String(quiz.id), quiz]));
+
+        // This endpoint returns quizzes with prior result records. Unwrap the API envelope
+        // and de-duplicate before retrieving each quiz's full attempt history.
+        let attemptedQuizzes = [];
+        try {
+          const response = await fetchJson(`${config.API_URL}/api/${user.id}/quizzes`, token);
+          attemptedQuizzes = unwrapApiList(response);
+        } catch (error) {
+          if (error.name === "AbortError") throw error;
+          console.warn("Could not load previous quiz attempts:", error);
         }
+
+        const uniqueAttemptedQuizzes = [...new Map(attemptedQuizzes.map((quiz) => [String(quiz.id), quiz])).values()];
+        const attemptGroups = await Promise.all(uniqueAttemptedQuizzes.map(async (quiz) => {
+          try {
+            const response = await fetchJson(`${config.API_URL}/api/results/attempts/${quiz.id}`, token);
+            return unwrapApiList(response);
+          } catch (error) {
+            if (error.name === "AbortError") throw error;
+            console.warn(`Could not load attempts for quiz ${quiz.id}:`, error);
+            return [];
+          }
+        }));
+
+        if (controller.signal.aborted) return;
+        const activity = calculateActivityStats(attemptGroups.flat());
+        setActivityData(activity.activityData);
+        setStats({
+          totalQuizzes: uniqueAssignedQuizzes.size,
+          thisWeek: activity.thisWeek,
+          streak: activity.streak,
+          bestDay: activity.bestDay,
+        });
       } catch (error) {
-        console.error("Error loading dashboard activity:", error);
+        if (error.name !== "AbortError" && !controller.signal.aborted) {
+          console.error("Error loading student dashboard:", error);
+          setStatsError(error.message || "Unable to load learning statistics.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
-    init();
-    return () => { active = false; };
+
+    loadDashboard();
+    return () => controller.abort();
   }, []);
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#f4f7fc]">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[440px] bg-[radial-gradient(ellipse_at_15%_0%,rgba(99,102,241,0.13),transparent_55%),radial-gradient(ellipse_at_90%_5%,rgba(14,165,233,0.10),transparent_45%)]" />
-
-      <main className="relative mx-auto w-full max-w-[1320px] px-4 py-8 sm:px-7 sm:py-10 lg:px-10">
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
+    <div className="relative min-h-screen overflow-hidden bg-[#f5f7fc]">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_at_12%_0%,rgba(99,102,241,0.12),transparent_52%),radial-gradient(ellipse_at_92%_4%,rgba(14,165,233,0.10),transparent_42%)]" />
+      <main className="relative mx-auto w-full max-w-[1320px] px-4 py-7 sm:px-7 sm:py-9 lg:px-10">
+        <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-indigo-500">Your learning space</p>
-            <h1 className="m-0 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Welcome back!</h1>
-            <p className="mb-0 mt-2 text-sm text-slate-500 sm:text-base">Small steps every day lead to big achievements.</p>
+            <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-white/80 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-600 shadow-sm">
+              <Sparkles size={13} /> Your learning space
+            </div>
+            <h1 className="m-0 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+              {studentName ? `Welcome back, ${studentName}!` : "Welcome back!"}
+            </h1>
+            <p className="mb-0 mt-2 text-sm text-slate-500 sm:text-base">
+              Keep learning, keep growing. Every completed quiz moves you forward.
+            </p>
           </div>
-          <div className="hidden items-center gap-2 rounded-full border border-white bg-white/80 px-4 py-2 text-xs font-semibold text-slate-500 shadow-sm sm:inline-flex">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,0.12)]" />
-            Learning dashboard
+          <div className="flex items-center gap-2 rounded-xl border border-white bg-white/85 px-4 py-3 text-sm font-medium text-slate-500 shadow-sm">
+            <CalendarDays size={17} className="text-indigo-500" />
+            <span>{todayLabel}</span>
           </div>
-        </div>
+        </header>
 
         <QuoteOfTheDay />
 
-        <AssignedQuizSection />
+        <section aria-labelledby="learning-overview-heading" className="mb-8">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 id="learning-overview-heading" className="m-0 text-lg font-bold tracking-tight text-slate-900">Learning overview</h2>
+              <p className="m-0 mt-1 text-sm text-slate-500">A snapshot of your learning activity</p>
+            </div>
+            <span className="text-xs font-medium text-slate-400">Updates when you visit this page</span>
+          </div>
 
-        <section aria-label="Learning statistics" className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {STAT_CARDS.map(({ key, label, icon: Icon, suffix, background, shadow }, index) => (
-            <motion.article
-              key={key}
-              initial={{ y: 18 }}
-              animate={{ y: 0 }}
-              transition={{ delay: index * 0.08, duration: 0.45 }}
-              whileHover={{ y: -5, scale: 1.015 }}
-              style={{ background, boxShadow: shadow }}
-              className="group relative isolate overflow-hidden rounded-2xl p-5 text-white sm:p-6"
-            >
-              <div className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full border border-white/20 transition-transform duration-700 group-hover:scale-125" />
-              <div className="pointer-events-none absolute -right-2 -top-4 h-24 w-24 rounded-full bg-white/10 blur-2xl" />
-              <div className="relative flex items-center justify-between gap-3">
-                <span className="text-sm font-semibold text-white">{label}</span>
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/20 text-white shadow-inner backdrop-blur-sm transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110">
-                  <Icon size={19} />
-                </span>
-              </div>
-              <div className="relative mt-5 flex items-baseline gap-2">
-                <strong className="text-3xl font-extrabold tracking-tight text-white sm:text-[2.15rem]">{stats[key]}</strong>
-                {suffix && <span className="text-sm font-semibold text-white/90">{suffix}</span>}
-              </div>
-              <div className="relative mt-4 h-1 overflow-hidden rounded-full bg-white/25">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: "68%" }}
-                  transition={{ delay: 0.35 + index * 0.08, duration: 0.8 }}
-                  className="h-full rounded-full bg-white/90"
-                />
-              </div>
-            </motion.article>
-          ))}
+          {statsError && (
+            <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{statsError}</div>
+          )}
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {STAT_CARDS.map(({ key, label, description, icon: Icon, accent, iconTone, suffix }, index) => (
+              <motion.article
+                key={key}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.07, duration: 0.35 }}
+                whileHover={{ y: -3 }}
+                className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_28px_rgba(31,50,90,0.055)] transition-shadow hover:shadow-[0_14px_36px_rgba(31,50,90,0.10)] sm:p-6"
+              >
+                <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${accent}`} />
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="m-0 text-sm font-semibold text-slate-500">{label}</p>
+                    <div className="mt-3 flex items-baseline gap-2">
+                      <strong className="text-3xl font-extrabold tracking-tight text-slate-900 tabular-nums">
+                        {loading ? "—" : stats[key].toLocaleString()}
+                      </strong>
+                      {!loading && suffix && <span className="text-xs font-semibold text-slate-400">{suffix}</span>}
+                    </div>
+                  </div>
+                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconTone}`}><Icon size={20} /></span>
+                </div>
+                <p className="mb-0 mt-4 text-xs leading-relaxed text-slate-400">{description}</p>
+              </motion.article>
+            ))}
+          </div>
         </section>
 
+        <AssignedQuizSection />
+
         <motion.section
-          initial={{ y: 20 }}
-          animate={{ y: 0 }}
-          transition={{ delay: 0.25, duration: 0.5 }}
-          className="overflow-hidden rounded-[26px] border border-slate-200/80 bg-white p-5 shadow-[0_16px_50px_rgba(31,50,90,0.07)] sm:p-7 lg:p-8"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2, duration: 0.4 }}
+          aria-labelledby="activity-heading"
+          className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_28px_rgba(31,50,90,0.055)] sm:p-7 lg:p-8"
         >
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
             <div className="flex items-center gap-3">
-              <span
-                style={{ background: "linear-gradient(135deg, #6366f1 0%, #7c3aed 100%)" }}
-                className="flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-lg"
-              >
-                <Activity size={21} />
-              </span>
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"><Activity size={21} /></span>
               <div>
-                <h2 className="m-0 text-lg font-bold tracking-tight text-slate-900 sm:text-xl">Your activity</h2>
-                <p className="m-0 mt-1 text-xs text-slate-500 sm:text-sm">A year of progress, one day at a time</p>
+                <h2 id="activity-heading" className="m-0 text-lg font-bold tracking-tight text-slate-900 sm:text-xl">Learning activity</h2>
+                <p className="m-0 mt-1 text-xs text-slate-500 sm:text-sm">Your quiz submissions over the last 12 months</p>
               </div>
             </div>
-            <span className="rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-600">Last 12 months</span>
+            <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500">
+              <Zap size={12} className="mr-1 inline text-amber-500" /> Stay consistent
+            </span>
           </div>
 
-          <div className="overflow-x-auto pb-2">
-            <div className="min-w-[760px]">
-              <CalendarHeatmap
-                startDate={subDays(new Date(), 365)}
-                endDate={new Date()}
-                values={activityData}
-                classForValue={(value) => {
-                  if (!value || value.count === 0) return "color-empty";
-                  if (value.count >= 4) return "color-level-4";
-                  if (value.count === 3) return "color-level-3";
-                  if (value.count === 2) return "color-level-2";
-                  return "color-level-1";
-                }}
-                tooltipDataAttrs={(value) =>
-                  value?.date ? { "data-tip": `${value.date}: ${value.count || 0} quizzes completed` } : null
-                }
-                showWeekdayLabels
-              />
+          {loading ? (
+            <div className="flex h-36 items-center justify-center text-sm text-slate-400">Loading your activity...</div>
+          ) : activityData.length === 0 ? (
+            <div className="flex min-h-36 flex-col items-center justify-center rounded-xl bg-slate-50 px-5 py-8 text-center">
+              <Activity size={28} className="mb-3 text-slate-300" />
+              <p className="m-0 font-semibold text-slate-700">Your learning journey starts here</p>
+              <p className="mb-0 mt-1 max-w-md text-sm text-slate-500">Complete and submit a quiz to see your activity appear on this calendar.</p>
             </div>
-          </div>
+          ) : (
+            <div className="overflow-x-auto pb-2">
+              <div className="min-w-[760px]">
+                <CalendarHeatmap
+                  startDate={subDays(new Date(), 365)}
+                  endDate={new Date()}
+                  values={activityData}
+                  classForValue={(value) => {
+                    if (!value || value.count === 0) return "color-empty";
+                    if (value.count >= 4) return "color-level-4";
+                    if (value.count === 3) return "color-level-3";
+                    if (value.count === 2) return "color-level-2";
+                    return "color-level-1";
+                  }}
+                  tooltipDataAttrs={(value) => value?.date ? { "data-tip": `${value.date}: ${value.count || 0} quiz submissions` } : null}
+                  showWeekdayLabels
+                />
+              </div>
+            </div>
+          )}
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
-            <p className="m-0 text-xs font-medium text-slate-500">Keep showing up. Your consistency matters.</p>
+            <p className="m-0 text-xs font-medium text-slate-500">Every small step adds up. Keep your momentum going.</p>
             <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
               <span>Less</span>
               {["#eef2f7", "#bbf7d0", "#4ade80", "#16a34a", "#166534"].map((color) => (
@@ -210,6 +288,7 @@ const UserDashboard = () => {
         .react-calendar-heatmap .color-level-4 { fill: #166534; }
         .react-calendar-heatmap rect { rx: 3px; ry: 3px; transition: stroke .18s ease, opacity .18s ease; }
         .react-calendar-heatmap rect:hover { stroke: #6366f1; stroke-width: 1.8px; opacity: .82; }
+        @media (prefers-reduced-motion: reduce) { .react-calendar-heatmap rect { transition: none; } }
       `}</style>
     </div>
   );
