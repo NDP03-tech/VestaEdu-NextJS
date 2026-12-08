@@ -8,7 +8,9 @@ import {
   JoinColumn,
   Index,
 } from "typeorm";
+import { Relation } from "typeorm";
 import { User } from "./User";
+import { Relation } from "typeorm";
 import { Quiz } from "./Quiz";
 
 @Entity("user_quiz_results")
@@ -23,7 +25,7 @@ export class UserQuizResult {
   // UserQuizResult.belongsTo(User, { foreignKey: 'user_id', as: 'user' })
   @ManyToOne(() => User, (user) => user.quizResults, { nullable: false })
   @JoinColumn({ name: "user_id" })
-  user!: User;
+  user!: Relation<User>;
 
   @Column({ name: "quiz_id", type: "int", nullable: false })
   quiz_id!: number;
@@ -31,7 +33,7 @@ export class UserQuizResult {
   // UserQuizResult.belongsTo(Quiz, { foreignKey: 'quiz_id', as: 'quiz' })
   @ManyToOne(() => Quiz, (quiz) => quiz.results, { nullable: false })
   @JoinColumn({ name: "quiz_id" })
-  quiz!: Quiz;
+  quiz!: Relation<Quiz>;
 
   @Column({ type: "jsonb", nullable: true, default: () => "'[]'" })
   answers!: any[] | null;
