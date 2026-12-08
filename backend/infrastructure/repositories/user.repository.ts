@@ -26,6 +26,7 @@ export class UserRepository
     lastName: string | null;
     studentPhone: string | null;
     address: string | null;
+    role: string;
   }>> {
     const students = await this.repository.find({
       where: { role: UserRole.STUDENT },
@@ -36,6 +37,7 @@ export class UserRepository
         lastName: true,
         studentPhone: true,
         address: true,
+        role: true,
       },
       order: { firstName: "ASC", lastName: "ASC" },
     });
