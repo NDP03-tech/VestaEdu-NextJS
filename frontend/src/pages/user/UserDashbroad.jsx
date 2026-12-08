@@ -5,6 +5,7 @@ import { subDays } from "date-fns";
 import { motion } from "framer-motion";
 import { TrendingUp, CalendarDays, Award, Zap, Activity } from "lucide-react";
 import QuoteOfTheDay from "../../components/QuoteOfTheDay";
+import AssignedQuizSection from "./AssignedQuizSection";
 import config from "../../config";
 
 const STAT_CARDS = [
@@ -105,6 +106,8 @@ const UserDashboard = () => {
         </div>
 
         <QuoteOfTheDay />
+
+        <AssignedQuizSection />
 
         <section aria-label="Learning statistics" className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {STAT_CARDS.map(({ key, label, icon: Icon, suffix, background, shadow }, index) => (
