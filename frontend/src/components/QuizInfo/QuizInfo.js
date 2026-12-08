@@ -13,11 +13,11 @@ import {
   message,
 } from "antd";
 import {
-  FilterOutlined,
+  SettingOutlined,
+  FieldTimeOutlined,
   MessageOutlined,
-  EyeOutlined,
+  ShareAltOutlined,
   PlusOutlined,
-  DownOutlined,
   CopyOutlined,
 } from "@ant-design/icons";
 import ExplanationEditor from "../Explanation/ExplanationEditor";
@@ -48,97 +48,90 @@ const defaultSettings = {
 };
 
 const DISPLAY_TOGGLES = [
-  { key: "oneQuestionPerPage", label: "One question per page" },
-  { key: "showQuestionNumbers", label: "Show question numbers" },
+  { key: "oneQuestionPerPage", label: "Mỗi trang một câu hỏi", hint: "Học viên bấm Tiếp để sang câu sau" },
+  { key: "showQuestionNumbers", label: "Hiện số thứ tự câu hỏi" },
+  { key: "showFeedback", label: "Hiện nhận xét sau khi nộp" },
+  { key: "displayScore", label: "Hiện điểm sau khi nộp" },
 ];
 
 const SHUFFLE_OPTIONS = [
-  { value: "none", label: "None" },
-  { value: "questions", label: "Shuffle questions" },
-  { value: "answers", label: "Shuffle answers" },
-  { value: "both", label: "Shuffle questions & answers" },
+  { value: "none", label: "Giữ nguyên thứ tự" },
+  { value: "questions", label: "Đảo thứ tự câu hỏi" },
+  { value: "answers", label: "Đảo thứ tự đáp án" },
+  { value: "both", label: "Đảo cả câu hỏi và đáp án" },
 ];
 
 const QUIZ_STATUS_OPTIONS = [
-  { value: "draft", label: "Draft" },
-  { value: "published", label: "Published" },
-  { value: "archived", label: "Archived" },
+  { value: "draft", label: "Bản nháp (ẩn với học viên)" },
+  { value: "published", label: "Đã xuất bản" },
+  { value: "archived", label: "Lưu trữ" },
 ];
 
-const MESSAGE_EDITORS = [
-  { key: "headerText", label: "Header text" },
-  { key: "instructionText", label: "Instruction text" },
-  { key: "quizCompleteMessage", label: "Completion message" },
+const MODES = [
+  {
+    value: "practice",
+    title: "Luyện tập",
+    desc: "Làm lại không giới hạn, xem đáp án ngay.",
+  },
+  {
+    value: "exam",
+    title: "Thi thử",
+    desc: "Có giới hạn lượt làm; đáp án ẩn cho đến khi bạn mở.",
+  },
 ];
 
-const FEEDBACK_TOGGLES = [
-  { key: "showHeaderInput", label: "Show header input" },
-  { key: "showInstructionInput", label: "Show instruction input" },
-  { key: "showCompletionInput", label: "Show completion input" },
-  { key: "showFeedback", label: "Show feedback" },
-  { key: "displayScore", label: "Display score" },
+const TIME_PRESETS = [0, 20, 40, 60, 90];
+
+// Mỗi nội dung hiển thị cho học viên: bật/tắt + soạn thảo
+const MESSAGES = [
+  {
+    toggle: "showInstructionInput",
+    key: "instructionText",
+    label: "Hướng dẫn trước khi làm bài",
+    hint: "Hiện ở màn hình bắt đầu.",
+  },
+  {
+    toggle: "showCompletionInput",
+    key: "quizCompleteMessage",
+    label: "Lời nhắn sau khi nộp bài",
+    hint: "Hiện ở màn hình kết quả.",
+  },
 ];
 
 /* ------------------------------------------------------------------ */
 /* Small presentational helpers                                        */
 /* ------------------------------------------------------------------ */
 
-const Field = ({ label, children, hint }) => (
-  <div className="flex min-w-0 flex-col gap-2">
-    <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-[color:var(--va-text-subtle)]">{label}</label>
+const Field = ({ label, hint, children }) => (
+  <div className="flex flex-col gap-1.5">
+    <label className="text-sm font-medium text-[color:var(--va-text)]">{label}</label>
     {children}
-    {hint && <span className="text-xs leading-5 text-[color:var(--va-text-subtle)]">{hint}</span>}
+    {hint && <span className="text-xs text-[color:var(--va-text-subtle)]">{hint}</span>}
   </div>
 );
 
-const Group = ({ title, children, className = "" }) => (
-  <div
-    className={`rounded-lg border border-[color:var(--va-border)] bg-[var(--va-bg-app)] p-4 ${className}`}
-  >
-    {title && (
-      <h4 className="mb-3 text-sm font-semibold text-[color:var(--va-text)]">{title}</h4>
-    )}
-    {children}
-  </div>
-);
-
-const ToggleRow = ({ label, checked, onChange }) => (
-  <div className="flex items-center justify-between gap-4 rounded-md bg-[var(--va-bg-surface)] px-3 py-2.5 ring-1 ring-[color:var(--va-border-strong)]">
-    <span className="text-sm text-[color:var(--va-text-muted)]">{label}</span>
-    <Switch size="small" checked={checked} onChange={onChange} />
-  </div>
-);
-
-const AccordionItem = ({
-  icon,
-  iconClass,
-  title,
-  open,
-  onToggle,
-  children,
-}) => (
-  <div className="overflow-hidden rounded-xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)]">
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-expanded={open}
-      className="flex w-full cursor-pointer items-center justify-between gap-3 border-0 bg-transparent px-5 py-4 text-left transition-colors hover:bg-[var(--va-bg-app)]"
-    >
-      <span className="flex items-center gap-3">
-        <span className={`text-lg ${iconClass}`}>{icon}</span>
-        <span className="text-[15px] font-semibold text-[color:var(--va-text)]">
-          {title}
-        </span>
+const Section = ({ icon, tone = "brand", title, desc, children }) => (
+  <section className="rounded-xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] p-5 shadow-sm">
+    <header className="mb-4 flex items-start gap-3">
+      <span className="va-chip-icon" data-tone={tone} style={{ width: 36, height: 36, fontSize: 16 }} aria-hidden="true">
+        {icon}
       </span>
-      <DownOutlined
-        className={`text-xs text-[color:var(--va-text-subtle)] transition-transform duration-200 ${
-          open ? "rotate-180" : ""
-        }`}
-      />
-    </button>
-    {open && (
-      <div className="border-t border-[color:var(--va-border)] px-5 py-5">{children}</div>
-    )}
+      <div>
+        <h3 className="m-0 text-base font-semibold text-[color:var(--va-text)]">{title}</h3>
+        {desc && <p className="m-0 mt-0.5 text-sm text-[color:var(--va-text-subtle)]">{desc}</p>}
+      </div>
+    </header>
+    <div className="space-y-4">{children}</div>
+  </section>
+);
+
+const ToggleRow = ({ label, hint, checked, onChange }) => (
+  <div className="flex items-center justify-between gap-4 rounded-lg bg-[var(--va-bg-surface-2)] px-3 py-2.5">
+    <span className="min-w-0">
+      <span className="block text-sm text-[color:var(--va-text)]">{label}</span>
+      {hint && <span className="block text-xs text-[color:var(--va-text-subtle)]">{hint}</span>}
+    </span>
+    <Switch size="small" checked={!!checked} onChange={onChange} aria-label={label} />
   </div>
 );
 
@@ -167,17 +160,10 @@ const QuizInfo = ({ onQuizInfoChange, quizId, quizInfo = {} }) => {
   const [availableClasses, setAvailableClasses] = useState([]);
   const [assignedClasses, setAssignedClasses] = useState(quizInfo.classes || []);
 
-  const [activePanels, setActivePanels] = useState([]);
-
   const quizLink = `https://vestaedu.online/quiz/${quizId}`;
 
   const setSetting = (key, value) =>
     setUiSettings((prev) => ({ ...prev, [key]: value }));
-
-  const togglePanel = (key) =>
-    setActivePanels((prev) =>
-      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
-    );
 
   /* ----------------------------- Effects ----------------------------- */
 
@@ -242,15 +228,15 @@ const QuizInfo = ({ onQuizInfoChange, quizId, quizInfo = {} }) => {
       setCategory(newCat);
       setNewCategory("");
       setShowCategoryModal(false);
-      message.success("Category added successfully!");
+      message.success("Đã thêm danh mục");
     } catch (err) {
-      message.error("❌ Không thể thêm danh mục");
+      message.error("Không thể thêm danh mục");
     }
   };
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(quizLink);
-    message.success("Link copied to clipboard!");
+    message.success("Đã sao chép liên kết");
   };
 
   const toggleClass = (classId, checked) =>
@@ -260,290 +246,282 @@ const QuizInfo = ({ onQuizInfoChange, quizId, quizInfo = {} }) => {
 
   /* ------------------------------ Render ----------------------------- */
 
+  const isExam = uiSettings.mode === "exam";
+
   return (
-    <div className="w-full space-y-5">
-      {/* Header */}
-      <header className="flex flex-col gap-2 border-b border-[color:var(--va-border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-[var(--va-brand-soft)] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[color:var(--va-brand-text)]">
-            <FilterOutlined /> Quiz configuration
-          </div>
-          <h2 className="m-0 text-2xl font-bold tracking-tight text-[color:var(--va-text)] sm:text-[28px]">Quiz settings</h2>
-          <p className="mb-0 mt-1.5 text-sm leading-6 text-[color:var(--va-text-subtle)]">Configure your quiz settings and options.</p>
-        </div>
-        <span className="text-xs font-medium text-[color:var(--va-text-subtle)]">Basic information <span className="text-[color:var(--va-danger)]">*</span></span>
-      </header>
-
-      {/* Basic info */}
-      <section className="rounded-2xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] p-5 shadow-sm sm:p-6">
-        <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--va-brand-soft)] text-[color:var(--va-brand-text)]"><FilterOutlined /></div>
-          <div>
-            <h3 className="m-0 text-base font-bold text-[color:var(--va-text)]">Basic information</h3>
-            <p className="m-0 mt-0.5 text-xs text-[color:var(--va-text-subtle)]">Set a clear title, publishing state and category.</p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-4">
-          <div className="lg:col-span-6">
-            <Field label="Quiz title" hint="Use a short, descriptive name learners can recognize.">
-              <Input size="large" value={title} onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. English Grammar – Unit 1"
-                className="!h-12 !rounded-xl !border-[color:var(--va-border-strong)] !bg-[var(--va-bg-app)] !px-4 !text-sm hover:!border-[color:var(--va-brand)] focus:!border-[color:var(--va-brand)]" />
+    <div className="grid w-full grid-cols-1 gap-5 xl:grid-cols-2">
+      {/* Cột trái */}
+      <div className="space-y-5">
+        <Section
+          icon={<SettingOutlined />}
+          title="Thông tin cơ bản"
+          desc="Tên đề, danh mục và trạng thái xuất bản."
+        >
+          <Field label="Tên bài quiz">
+            <Input
+              size="large"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Ví dụ: IELTS Reading Practice Test 1"
+            />
+          </Field>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Danh mục">
+              <Space.Compact style={{ width: "100%" }}>
+                <Select
+                  className="flex-1"
+                  value={category || undefined}
+                  onChange={setCategory}
+                  placeholder="Chọn danh mục"
+                >
+                  {categories.map((cat, index) => (
+                    <Option key={index} value={cat}>
+                      {cat}
+                    </Option>
+                  ))}
+                </Select>
+                <Button
+                  icon={<PlusOutlined />}
+                  onClick={() => setShowCategoryModal(true)}
+                  title="Thêm danh mục mới"
+                  aria-label="Thêm danh mục mới"
+                />
+              </Space.Compact>
             </Field>
-          </div>
-
-          <div className="lg:col-span-3">
-            <Field label="Publication status" hint="Control who can access this quiz.">
-              <Select size="large" value={status} onChange={setStatus} className="w-full quiz-builder-select">
+            <Field label="Trạng thái">
+              <Select value={status} onChange={setStatus}>
                 {QUIZ_STATUS_OPTIONS.map((option) => (
                   <Option key={option.value} value={option.value}>
-                    <span className="inline-flex items-center gap-2">
-                      <span className={option.value === "published" ? "h-2 w-2 rounded-full bg-emerald-500" : option.value === "draft" ? "h-2 w-2 rounded-full bg-amber-500" : "h-2 w-2 rounded-full bg-slate-400"} />
-                      {option.label}
-                    </span>
+                    {option.label}
                   </Option>
                 ))}
               </Select>
             </Field>
           </div>
+        </Section>
 
-          <div className="lg:col-span-3">
-            <Field label="Category" hint="Organize quizzes by subject or course.">
-              <div className="flex min-w-0 gap-2">
-                <Select size="large" className="min-w-0 flex-1 quiz-builder-select" value={category}
-                  onChange={setCategory} placeholder="Choose category">
-                  <Option value="">Uncategorized</Option>
-                  {categories.map((cat, index) => <Option key={index} value={cat}>{cat}</Option>)}
-                </Select>
-                <Button size="large" icon={<PlusOutlined />} onClick={() => setShowCategoryModal(true)}
-                  title="Add new category" aria-label="Add new category"
-                  className="!h-10 !w-10 !shrink-0 !rounded-xl !border-[color:var(--va-border-strong)] !bg-[var(--va-bg-app)] !text-[color:var(--va-brand-text)] hover:!border-[color:var(--va-brand)] hover:!bg-[var(--va-brand-soft)]" />
-              </div>
+        <Section
+          icon={<FieldTimeOutlined />}
+          tone="warning"
+          title="Cách làm bài"
+          desc="Chế độ, thời gian và số lượt làm."
+        >
+          <div role="radiogroup" aria-label="Chế độ làm bài" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {MODES.map((m) => {
+              const active = uiSettings.mode === m.value;
+              return (
+                <button
+                  key={m.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setSetting("mode", m.value)}
+                  className={`cursor-pointer rounded-lg border p-3 text-left transition-colors ${
+                    active
+                      ? "border-[color:var(--va-brand)] bg-[var(--va-brand-soft)]"
+                      : "border-[color:var(--va-border)] bg-[var(--va-bg-surface)] hover:border-[color:var(--va-border-strong)]"
+                  }`}
+                >
+                  <span className="block text-sm font-semibold text-[color:var(--va-text)]">{m.title}</span>
+                  <span className="mt-0.5 block text-xs text-[color:var(--va-text-muted)]">{m.desc}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <Field label="Thời gian làm bài (phút)" hint="0 = không giới hạn thời gian">
+            <div className="flex flex-wrap items-center gap-2">
+              <InputNumber
+                min={0}
+                value={uiSettings.timeLimit || 0}
+                onChange={(value) => setSetting("timeLimit", value || 0)}
+                style={{ width: 110 }}
+              />
+              {TIME_PRESETS.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setSetting("timeLimit", t)}
+                  className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                    (uiSettings.timeLimit || 0) === t
+                      ? "border-[color:var(--va-brand)] bg-[var(--va-brand-soft)] text-[color:var(--va-brand-text)]"
+                      : "border-[color:var(--va-border)] bg-[var(--va-bg-surface)] text-[color:var(--va-text-muted)] hover:border-[color:var(--va-border-strong)]"
+                  }`}
+                >
+                  {t === 0 ? "Không giới hạn" : `${t}'`}
+                </button>
+              ))}
+            </div>
+          </Field>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Số lượt làm tối đa">
+              <Select
+                value={uiSettings.maxAttempts}
+                onChange={(value) => setSetting("maxAttempts", value)}
+              >
+                <Option value="Unlimited">Không giới hạn</Option>
+                {[1, 2, 3, 4, 5].map((attempt) => (
+                  <Option key={attempt} value={attempt}>
+                    {attempt} lượt
+                  </Option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Điểm đạt (%)">
+              <InputNumber
+                className="w-full"
+                min={0}
+                max={100}
+                value={passingScore}
+                onChange={(value) => setPassingScore(value ?? 90)}
+              />
             </Field>
           </div>
-        </div>
-      </section>
 
-      {/* Advanced settings */}
-      <div className="space-y-3">
-        {/* 1. Display & order */}
-        <AccordionItem
-          icon={<FilterOutlined />}
-          iconClass="text-[color:var(--va-brand-text)]"
-          title="Display & order"
-          open={activePanels.includes("1")}
-          onToggle={() => togglePanel("1")}
+          {isExam && (
+            <ToggleRow
+              label="Cho xem đáp án sau khi nộp bài"
+              hint="Tắt: học viên chỉ thấy điểm cho đến khi bạn mở đáp án."
+              checked={uiSettings.revealAnswers}
+              onChange={(checked) => setSetting("revealAnswers", checked)}
+            />
+          )}
+
+          <Field label="Xáo trộn">
+            <Select
+              value={uiSettings.shuffle}
+              onChange={(value) => setSetting("shuffle", value)}
+            >
+              {SHUFFLE_OPTIONS.map((opt) => (
+                <Option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </Option>
+              ))}
+            </Select>
+          </Field>
+        </Section>
+
+        <Section
+          icon={<ShareAltOutlined />}
+          tone="success"
+          title="Chia sẻ & quyền xem"
+          desc="Ai được làm bài này."
         >
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Group title="Display options">
-              <div className="space-y-2">
-                {DISPLAY_TOGGLES.map(({ key, label }) => (
-                  <ToggleRow
-                    key={key}
-                    label={label}
-                    checked={uiSettings[key]}
-                    onChange={(checked) => setSetting(key, checked)}
-                  />
-                ))}
+          <Field label="Liên kết bài quiz">
+            <Space.Compact style={{ width: "100%" }}>
+              <Input value={quizLink} readOnly className="font-mono" />
+              <Button icon={<CopyOutlined />} onClick={handleCopyLink}>
+                Sao chép
+              </Button>
+            </Space.Compact>
+          </Field>
+
+          <Field label="Ai được làm bài">
+            <Select value={visibleTo} onChange={setVisibleTo}>
+              <Option value="everyone">Tất cả mọi người</Option>
+              <Option value="everyone_record">Tất cả (xem bản ghi đáp án)</Option>
+              <Option value="classes">Chỉ các lớp được chọn</Option>
+              <Option value="just_me">Chỉ mình tôi</Option>
+            </Select>
+          </Field>
+
+          {visibleTo === "classes" && (
+            <Field label="Chọn lớp" hint={availableClasses.length === 0 ? "Chưa có lớp nào." : undefined}>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {availableClasses.map((cls) => {
+                  const checked = assignedClasses.includes(cls.id);
+                  return (
+                    <label
+                      key={cls.id}
+                      className={`flex cursor-pointer items-center gap-3 rounded-lg border bg-[var(--va-bg-surface)] px-3 py-2.5 text-sm transition-colors ${
+                        checked
+                          ? "border-[color:var(--va-brand)] text-[color:var(--va-brand-text)]"
+                          : "border-[color:var(--va-border)] text-[color:var(--va-text-muted)] hover:border-[color:var(--va-border-strong)]"
+                      }`}
+                    >
+                      <Checkbox
+                        checked={checked}
+                        onChange={(e) => toggleClass(cls.id, e.target.checked)}
+                      />
+                      <span className="font-medium">{cls.name}</span>
+                    </label>
+                  );
+                })}
               </div>
-            </Group>
+            </Field>
+          )}
+        </Section>
+      </div>
 
-            <Group title="Question order">
-              <Field label="Shuffle mode">
-                <Select
-                  className="w-full"
-                  value={uiSettings.shuffle}
-                  onChange={(value) => setSetting("shuffle", value)}
-                >
-                  {SHUFFLE_OPTIONS.map((opt) => (
-                    <Option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </Option>
-                  ))}
-                </Select>
-              </Field>
-            </Group>
-
-            <Group title="Quiz limits">
-              <Field label="Mode">
-                <Select
-                  className="w-full"
-                  value={uiSettings.mode}
-                  onChange={(value) => setSetting("mode", value)}
-                >
-                  <Option value="practice">Practice</Option>
-                  <Option value="exam">Exam</Option>
-                </Select>
-              </Field>
-              <Field label="Time limit (minutes)">
-                <InputNumber
-                  className="w-full"
-                  min={0}
-                  value={uiSettings.timeLimit || 0}
-                  onChange={(value) => setSetting("timeLimit", value || 0)}
-                  placeholder="0 = No limit"
-                />
-              </Field>
-            </Group>
-
-            <Group title="Attempts">
-              <Field label="Passing score (%)">
-                <InputNumber
-                  className="w-full"
-                  min={0}
-                  max={100}
-                  value={passingScore}
-                  onChange={(value) => setPassingScore(value ?? 90)}
-                />
-              </Field>
-              <Field label="Max attempts">
-                <Select
-                  className="w-full"
-                  value={uiSettings.maxAttempts}
-                  onChange={(value) => setSetting("maxAttempts", value)}
-                >
-                  <Option value="Unlimited">Unlimited</Option>
-                  {[1, 2, 3, 4, 5].map((attempt) => (
-                    <Option key={attempt} value={attempt}>
-                      {attempt}
-                    </Option>
-                  ))}
-                </Select>
-              </Field>
-              {uiSettings.mode === "exam" && (
-                <ToggleRow
-                  label="Reveal answers after submission"
-                  checked={uiSettings.revealAnswers}
-                  onChange={(checked) => setSetting("revealAnswers", checked)}
-                />
-              )}
-            </Group>
-          </div>
-        </AccordionItem>
-
-        {/* 2. Feedback & messages */}
-        <AccordionItem
+      {/* Cột phải */}
+      <div className="space-y-5">
+        <Section
           icon={<MessageOutlined />}
-          iconClass="text-[color:var(--va-success)]"
-          title="Feedback & messages"
-          open={activePanels.includes("2")}
-          onToggle={() => togglePanel("2")}
+          tone="info"
+          title="Hiển thị cho học viên"
+          desc="Giao diện và nội dung học viên nhìn thấy."
         >
-          <div className="space-y-4">
-            {MESSAGE_EDITORS.map(({ key, label }) => (
-              <Group key={key} title={label}>
+          <div className="space-y-2">
+            {DISPLAY_TOGGLES.map(({ key, label, hint }) => (
+              <ToggleRow
+                key={key}
+                label={label}
+                hint={hint}
+                checked={uiSettings[key]}
+                onChange={(checked) => setSetting(key, checked)}
+              />
+            ))}
+          </div>
+
+          <Field label="Tiêu đề hiển thị trên đầu bài" hint="Để trống sẽ dùng tên bài quiz.">
+            <Input
+              value={uiSettings.headerText}
+              onChange={(e) => setSetting("headerText", e.target.value)}
+              placeholder={title || "Tên bài quiz"}
+            />
+          </Field>
+
+          {MESSAGES.map(({ toggle, key, label, hint }) => (
+            <div key={key} className="space-y-2 rounded-lg border border-[color:var(--va-border)] p-3">
+              <ToggleRow
+                label={label}
+                hint={hint}
+                checked={uiSettings[toggle]}
+                onChange={(checked) => setSetting(toggle, checked)}
+              />
+              {uiSettings[toggle] && (
                 <ExplanationEditor
                   value={uiSettings[key]}
                   onChange={(val) => setSetting(key, val)}
                 />
-              </Group>
-            ))}
+              )}
+            </div>
+          ))}
 
-            <Group title="Display options">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {FEEDBACK_TOGGLES.map(({ key, label }) => (
-                  <ToggleRow
-                    key={key}
-                    label={label}
-                    checked={uiSettings[key]}
-                    onChange={(checked) => setSetting(key, checked)}
-                  />
-                ))}
-              </div>
-            </Group>
-
-            <Field label="Special characters">
-              <Input
-                value={uiSettings.specialChars}
-                onChange={(e) => setSetting("specialChars", e.target.value)}
-                placeholder="Enter special characters..."
-              />
-            </Field>
-          </div>
-        </AccordionItem>
-
-        {/* 3. Visibility */}
-        <AccordionItem
-          icon={<EyeOutlined />}
-          iconClass="text-[color:var(--va-warning)]"
-          title="Visibility"
-          open={activePanels.includes("3")}
-          onToggle={() => togglePanel("3")}
-        >
-          <div className="space-y-4">
-            <Field label="Quiz link">
-              <Space.Compact style={{ width: "100%" }}>
-                <Input value={quizLink} disabled className="font-mono" />
-                <Button
-                  type="primary"
-                  icon={<CopyOutlined />}
-                  onClick={handleCopyLink}
-                >
-                  Copy
-                </Button>
-              </Space.Compact>
-            </Field>
-
-            <Field label="Visible to">
-              <Select
-                className="w-full"
-                value={visibleTo}
-                onChange={setVisibleTo}
-              >
-                <Option value="everyone">Everyone</Option>
-                <Option value="everyone_record">
-                  Everyone (record answers)
-                </Option>
-                <Option value="classes">Learnclick classes</Option>
-                <Option value="just_me">Just me</Option>
-              </Select>
-            </Field>
-
-            {visibleTo === "classes" && (
-              <Group title="Assign to classes">
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {availableClasses.map((cls) => {
-                    const checked = assignedClasses.includes(cls.id);
-                    return (
-                      <label
-                        key={cls.id}
-                        className={`flex cursor-pointer items-center gap-3 rounded-md border bg-[var(--va-bg-surface)] px-3 py-2.5 text-sm transition-colors ${
-                          checked
-                            ? "border-[color:var(--va-brand)] text-[color:var(--va-brand-text)]"
-                            : "border-[color:var(--va-border)] text-[color:var(--va-text-muted)] hover:border-[color:var(--va-border-strong)]"
-                        }`}
-                      >
-                        <Checkbox
-                          checked={checked}
-                          onChange={(e) =>
-                            toggleClass(cls.id, e.target.checked)
-                          }
-                        />
-                        <span className="font-medium">{cls.name}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </Group>
-            )}
-          </div>
-        </AccordionItem>
+          <Field label="Ký tự đặc biệt" hint="Các ký tự học viên có thể chèn nhanh khi trả lời (tuỳ chọn).">
+            <Input
+              value={uiSettings.specialChars}
+              onChange={(e) => setSetting("specialChars", e.target.value)}
+              placeholder="Ví dụ: é è ê ñ"
+            />
+          </Field>
+        </Section>
       </div>
 
       {/* Category modal */}
       <Modal
-        title="Add new category"
+        title="Thêm danh mục mới"
         open={showCategoryModal}
         onOk={handleSaveCategory}
         onCancel={() => setShowCategoryModal(false)}
-        okText="Save"
-        cancelText="Cancel"
+        okText="Lưu"
+        cancelText="Huỷ"
       >
         <Input
           size="large"
           autoFocus
-          placeholder="Enter category name..."
+          placeholder="Tên danh mục..."
           value={newCategory}
           onChange={(e) => setNewCategory(e.target.value)}
           onPressEnter={handleSaveCategory}

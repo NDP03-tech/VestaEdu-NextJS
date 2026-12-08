@@ -25,20 +25,20 @@ const EDITOR_INIT = {
 const VARIANTS = {
   single: {
     inputType: "radio",
-    title: "Multiple choice options",
-    description: "Select one correct answer.",
-    badge: "Correct answer",
-    tip: "Click the radio button to mark the correct answer. Use the Edit button for rich formatting.",
+    title: "Đáp án trắc nghiệm",
+    description: "Chọn một đáp án đúng.",
+    badge: "Đáp án đúng",
+    tip: "Bấm vào nút tròn để chọn đáp án đúng. Bấm Sửa nếu cần định dạng văn bản.",
     showCorrectCount: false,
     select: (options, index) =>
       options.map((option, i) => ({ ...option, isCorrect: i === index })),
   },
   multiple: {
     inputType: "checkbox",
-    title: "Multiple correct answers",
-    description: "Select multiple correct answers.",
-    badge: "Correct",
-    tip: "Check the boxes to mark correct answers. You can select multiple correct options.",
+    title: "Nhiều đáp án đúng",
+    description: "Chọn các đáp án đúng.",
+    badge: "Đúng",
+    tip: "Tích vào ô vuông để chọn các đáp án đúng; có thể chọn nhiều đáp án.",
     showCorrectCount: true,
     select: (options, index) =>
       options.map((option, i) =>
@@ -48,8 +48,8 @@ const VARIANTS = {
 };
 
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 " +
-  "placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20";
+  "w-full rounded-md border border-[color:var(--va-border-strong)] bg-[var(--va-bg-surface)] px-3 py-2.5 text-sm text-[color:var(--va-text)] " +
+  "placeholder:text-[color:var(--va-text-subtle)] focus:border-[color:var(--va-brand)] focus:outline-none focus:ring-2 focus:ring-[color:var(--va-brand)]";
 
 /* ------------------------------------------------------------------ */
 /* Component                                                           */
@@ -80,11 +80,11 @@ const OptionsEditor = ({ variant = "single", options = [], setOptions }) => {
   return (
     <div className="space-y-3 p-4">
       {/* Header */}
-      <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
-        <div className="text-sm font-semibold text-slate-800">{v.title}</div>
-        <div className="mt-0.5 text-xs text-slate-500">
-          {v.description} {list.length} options
-          {v.showCorrectCount && `, ${correctCount} correct`}
+      <div className="rounded-lg border border-[color:var(--va-border)] bg-[var(--va-bg-app)] px-4 py-3">
+        <div className="text-sm font-semibold text-[color:var(--va-text)]">{v.title}</div>
+        <div className="mt-0.5 text-xs text-[color:var(--va-text-subtle)]">
+          {v.description} {list.length} đáp án
+          {v.showCorrectCount && `, ${correctCount} đáp án đúng`}
         </div>
       </div>
 
@@ -96,10 +96,10 @@ const OptionsEditor = ({ variant = "single", options = [], setOptions }) => {
         return (
           <div
             key={option._id || index}
-            className={`rounded-xl border bg-white p-4 shadow-sm transition-colors ${
+            className={`rounded-xl border bg-[var(--va-bg-surface)] p-4 shadow-sm transition-colors ${
               isCorrect
-                ? "border-emerald-500"
-                : "border-slate-200 hover:border-slate-300"
+                ? "border-[color:var(--va-success)]"
+                : "border-[color:var(--va-border)] hover:border-[color:var(--va-border-strong)]"
             }`}
           >
             <div className="flex items-center gap-3">
@@ -115,15 +115,15 @@ const OptionsEditor = ({ variant = "single", options = [], setOptions }) => {
               <span
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
                   isCorrect
-                    ? "bg-emerald-600 text-white"
-                    : "bg-slate-100 text-slate-600"
+                    ? "bg-[var(--va-success)] text-[color:var(--va-text-on-brand)]"
+                    : "bg-[var(--va-bg-surface-2)] text-[color:var(--va-text-muted)]"
                 }`}
               >
                 {String.fromCharCode(65 + index)}
               </span>
 
               {isCorrect && (
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                <span className="rounded-full bg-[var(--va-success-soft)] px-2.5 py-0.5 text-xs font-medium text-[color:var(--va-success-text)]">
                   {v.badge}
                 </span>
               )}
@@ -133,26 +133,26 @@ const OptionsEditor = ({ variant = "single", options = [], setOptions }) => {
               <button
                 type="button"
                 onClick={() => setEditingIndex(isEditing ? null : index)}
-                title={isEditing ? "Close editor" : "Open rich text editor"}
-                className="cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                title={isEditing ? "Đóng trình soạn thảo" : "Mở trình soạn thảo"}
+                className="cursor-pointer rounded-md border border-[color:var(--va-border-strong)] bg-[var(--va-bg-surface)] px-3 py-1.5 text-sm font-medium text-[color:var(--va-text-muted)] transition-colors hover:bg-[var(--va-bg-surface-2)]"
               >
-                {isEditing ? "Close" : "Edit"}
+                {isEditing ? "Đóng" : "Sửa"}
               </button>
 
               <button
                 type="button"
                 onClick={() => handleRemoveOption(index)}
                 disabled={!canRemove}
-                title="Remove option"
-                className="cursor-pointer rounded-md border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white"
+                title="Xoá đáp án"
+                className="cursor-pointer rounded-md border border-[color:var(--va-danger)] bg-[var(--va-bg-surface)] px-3 py-1.5 text-sm font-medium text-[color:var(--va-danger)] transition-colors hover:bg-[var(--va-danger-soft)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[var(--va-bg-surface)]"
               >
-                Remove
+                Xoá
               </button>
             </div>
 
             <div className="mt-3">
               {isEditing ? (
-                <div className="overflow-hidden rounded-md border border-slate-300">
+                <div className="overflow-hidden rounded-md border border-[color:var(--va-border-strong)]">
                   <Editor
                     apiKey="no-api-key"
                     value={option.text}
@@ -166,14 +166,14 @@ const OptionsEditor = ({ variant = "single", options = [], setOptions }) => {
                   value={option.text}
                   onChange={(e) => updateText(index, e.target.value)}
                   className={inputClass}
-                  placeholder={`Enter option ${index + 1} text...`}
+                  placeholder={`Nhập nội dung đáp án ${index + 1}...`}
                 />
               )}
             </div>
 
             {!option.text && !isEditing && (
-              <p className="mb-0 mt-2 text-xs text-red-500">
-                This option is empty
+              <p className="mb-0 mt-2 text-xs text-[color:var(--va-danger)]">
+                Đáp án này đang trống
               </p>
             )}
           </div>
@@ -184,13 +184,13 @@ const OptionsEditor = ({ variant = "single", options = [], setOptions }) => {
       <button
         type="button"
         onClick={handleAddOption}
-        className="w-full cursor-pointer rounded-lg border border-dashed border-slate-300 bg-white py-2.5 text-sm font-medium text-slate-600 transition-colors hover:border-blue-500 hover:text-blue-600"
+        className="w-full cursor-pointer rounded-lg border border-dashed border-[color:var(--va-border-strong)] bg-[var(--va-bg-surface)] py-2.5 text-sm font-medium text-[color:var(--va-text-muted)] transition-colors hover:border-[color:var(--va-brand)] hover:text-[color:var(--va-brand-text)]"
       >
-        + Add option
+        + Thêm đáp án
       </button>
 
       {/* Tip */}
-      <p className="m-0 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500">
+      <p className="m-0 rounded-lg border border-[color:var(--va-border)] bg-[var(--va-bg-app)] px-4 py-3 text-xs text-[color:var(--va-text-subtle)]">
         {v.tip}
       </p>
     </div>

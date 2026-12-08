@@ -1,0 +1,1177 @@
+From 6fef5fedae2e99680b2667a09c0eb4682c117764 Mon Sep 17 00:00:00 2001
+From: claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 02:47:24 +0000
+Subject: [PATCH] feat(quiz): extend IELTS computer-delivered style to all
+ quiz-taking screens
+
+- Start/finish screens, confirm-submit modal in exam style
+- Writing (essay) as task | answer split with live word count
+- Shared SplitPane for Reading and Writing
+- Skin for MCQ/checkbox/gap inputs/drag-drop/find-highlight
+- Fix: restore Reading answers when navigating back (object answer was dropped)
+- Normalize against global Bootstrap/SCSS styles; mobile footer fix
+---
+ frontend/src/components/QuizUI/ExamChrome.jsx |   6 +-
+ .../components/QuizUI/QuizRunner.cd.test.jsx  |  39 +-
+ frontend/src/components/QuizUI/QuizRunner.jsx |  23 +-
+ .../src/components/QuizUI/QuizStartScreen.jsx |  62 +--
+ .../components/QuizUI/QuizSubmitScreen.jsx    |  36 +-
+ .../src/components/renderer/EssayRenderer.js  | 367 ++----------------
+ .../components/renderer/ReadingRenderer.js    |  96 +----
+ .../src/components/renderer/SplitPane.jsx     | 107 +++++
+ frontend/src/styles/ielts-cd.css              | 137 ++++++-
+ 9 files changed, 401 insertions(+), 472 deletions(-)
+ create mode 100644 frontend/src/components/renderer/SplitPane.jsx
+
+diff --git a/frontend/src/components/QuizUI/ExamChrome.jsx b/frontend/src/components/QuizUI/ExamChrome.jsx
+index 0a3c4b9..229a0ae 100644
+--- a/frontend/src/components/QuizUI/ExamChrome.jsx
++++ b/frontend/src/components/QuizUI/ExamChrome.jsx
+@@ -201,15 +201,15 @@ export function ConfirmSubmitModal({ open, total, answered, flagged, onCancel, o
+   return (
+     <div className="ielts-modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
+       <div className="ielts-modal" role="dialog" aria-modal="true" aria-labelledby="ielts-confirm-title">
+-        <h2 id="ielts-confirm-title" className="ielts-modal__title">Nộp bài?</h2>
+-        <p className="ielts-modal__body">Sau khi nộp bạn không thể sửa đáp án.</p>
++        <h2 id="ielts-confirm-title" className="ielts-modal__title">Kết thúc bài thi?</h2>
++        <p className="ielts-modal__body">Sau khi nộp bài, bạn sẽ không thể quay lại để sửa đáp án.</p>
+         <ul className="ielts-modal__list">
+           <li><span>Đã trả lời</span><b>{answered}/{total}</b></li>
+           <li data-warn={unanswered > 0 ? "true" : undefined}><span>Chưa trả lời</span><b>{unanswered}</b></li>
+           <li data-warn={flagged > 0 ? "true" : undefined}><span>Đánh dấu xem lại</span><b>{flagged}</b></li>
+         </ul>
+         <div className="ielts-modal__actions">
+-          <button type="button" className="ielts-btn" onClick={onCancel}>Làm tiếp</button>
++          <button type="button" className="ielts-btn" onClick={onCancel}>Quay lại bài thi</button>
+           <button type="button" ref={confirmRef} className="ielts-btn ielts-btn--primary" onClick={onConfirm}>Nộp bài</button>
+         </div>
+       </div>
+diff --git a/frontend/src/components/QuizUI/QuizRunner.cd.test.jsx b/frontend/src/components/QuizUI/QuizRunner.cd.test.jsx
+index dabde8f..aabeca0 100644
+--- a/frontend/src/components/QuizUI/QuizRunner.cd.test.jsx
++++ b/frontend/src/components/QuizUI/QuizRunner.cd.test.jsx
+@@ -1,13 +1,17 @@
+ import React from "react";
+ import { fireEvent, render, screen, within } from "@testing-library/react";
+ import QuizRunner from "./QuizRunner";
++import QuizStartScreen from "./QuizStartScreen";
+ 
+ jest.mock("../QuestionRenderer", () => ({
+   __esModule: true,
+-  default: ({ question }) =>
++  default: ({ question, initialAnswer }) =>
+     require("react").createElement(
+       "div",
+-      { "data-testid": "rendered-question" },
++      {
++        "data-testid": "rendered-question",
++        "data-initial": JSON.stringify(initialAnswer ?? null),
++      },
+       String(question.id),
+     ),
+ }));
+@@ -62,6 +66,15 @@ describe("QuizRunner IELTS computer-delivered layout", () => {
+     ).toBeInTheDocument();
+   });
+ 
++  it("restores a Reading answer object when coming back to the question", () => {
++    renderRunner([reading(7)], {
++      initialAnswers: { 7: { gap_0: "beads", dropdown_0: "ordinary" } },
++    });
++    expect(
++      JSON.parse(screen.getByTestId("rendered-question").dataset.initial),
++    ).toEqual({ gap_0: "beads", dropdown_0: "ordinary" });
++  });
++
+   it("keeps the normal question card for non-reading quizzes", () => {
+     const { container } = renderRunner([mcq(1), mcq(2)]);
+ 
+@@ -87,4 +100,26 @@ describe("QuizRunner IELTS computer-delivered layout", () => {
+     fireEvent.click(screen.getByRole("button", { name: "Thoát" }));
+     expect(onExit).toHaveBeenCalledTimes(1);
+   });
++
++  it("treats a Writing task as its own Part with the minimum word hint", () => {
++    const { container } = renderRunner([
++      mcq(1),
++      { id: 2, question_type: "essay", minWords: 250 },
++    ]);
++    // Câu 1 là Part 1; Writing là Part 2
++    fireEvent.click(screen.getByRole("button", { name: /^Part 2/ }));
++    expect(screen.getByText("Viết ít nhất 250 từ.")).toBeInTheDocument();
++    expect(container.querySelector('[data-layout="split"]')).not.toBeNull();
++  });
++});
++
++describe("QuizStartScreen IELTS information page", () => {
++  it("shows time limit and starts the exam", () => {
++    const onStart = jest.fn();
++    render(<QuizStartScreen instruction="<p>Read carefully</p>" timeLimit={60} onStart={onStart} />);
++    expect(screen.getByText("60 phút")).toBeInTheDocument();
++    expect(screen.getByText("Read carefully")).toBeInTheDocument();
++    fireEvent.click(screen.getByRole("button", { name: /Bắt đầu làm bài/ }));
++    expect(onStart).toHaveBeenCalledTimes(1);
++  });
+ });
+diff --git a/frontend/src/components/QuizUI/QuizRunner.jsx b/frontend/src/components/QuizUI/QuizRunner.jsx
+index f9aeaeb..740ad0c 100644
+--- a/frontend/src/components/QuizUI/QuizRunner.jsx
++++ b/frontend/src/components/QuizUI/QuizRunner.jsx
+@@ -36,15 +36,19 @@ const hasValue = (v) => {
+   return true;
+ };
+ 
++const questionKind = (q) => q?.questionType || q?.question_type;
+ const isReadingQuestion = (q) =>
+-  (q?.questionType || q?.question_type) === "reading" && Boolean(q?.readingContent || q?.reading_content);
++  questionKind(q) === "reading" && Boolean(q?.readingContent || q?.reading_content);
++const isWritingQuestion = (q) => questionKind(q) === "essay";
++/** Dạng cần màn hình chia đôi: Reading (bài đọc | câu hỏi) và Writing (đề | bài viết). */
++const isSplitQuestion = (q) => isReadingQuestion(q) || isWritingQuestion(q);
+ 
+ /** Mỗi bài Reading là một Part riêng; các câu thường liền nhau gom chung một Part. */
+ const buildPartRanges = (questions) => {
+   const ranges = [];
+   questions.forEach((q, index) => {
+     const last = ranges[ranges.length - 1];
+-    const reading = isReadingQuestion(q);
++    const reading = isSplitQuestion(q);
+     if (last && !reading && !last.reading) {
+       last.end = index;
+     } else {
+@@ -353,10 +357,10 @@ const QuizRunner = ({
+       case "blank-boxes":
+       case "generated-dropdowns":
+       case "drag-drop-matching":
++      case "reading": // đáp án Reading là object {gap_0, dropdown_0, ...}; phải khôi phục khi quay lại câu
+         return typeof answer === "object" && answer !== null ? answer : {};
+       case "multiple-choice":
+       case "essay":
+-      case "reading":
+       case "speaking":
+         return typeof answer === "string" ? answer : "";
+       default:
+@@ -364,7 +368,7 @@ const QuizRunner = ({
+     }
+   };
+ 
+-  const hasReading = displayedQuestions.some(isReadingQuestion);
++  const hasReading = displayedQuestions.some(isSplitQuestion);
+   const shouldShowOnePerPage =
+     (onePerPage || hasReading) && displayedQuestions.length > 1;
+ 
+@@ -483,16 +487,19 @@ const QuizRunner = ({
+ 
+   const currentQuestion = displayedQuestions[currentIndex];
+   const splitLayout =
+-    isReadingQuestion(currentQuestion) && (shouldShowOnePerPage || total === 1);
++    isSplitQuestion(currentQuestion) && (shouldShowOnePerPage || total === 1);
+ 
+   const partFirst = activePart ? activePart.items[0]?.number : 1;
+   const partLast = activePart
+     ? activePart.items[activePart.items.length - 1]?.number
+     : total;
+   const subBarTitle = parts.length > 1 ? activePart?.label : "Câu hỏi";
+-  const subBarText = splitLayout
+-    ? `Đọc đoạn văn và trả lời câu hỏi ${formatRange(partFirst, partLast)}.`
+-    : `Trả lời câu hỏi ${formatRange(partFirst, partLast)}.`;
++  const writingMin = currentQuestion?.minWords || 150;
++  const subBarText = isWritingQuestion(currentQuestion)
++    ? `Viết ít nhất ${writingMin} từ.`
++    : splitLayout
++      ? `Đọc đoạn văn và trả lời câu hỏi ${formatRange(partFirst, partLast)}.`
++      : `Trả lời câu hỏi ${formatRange(partFirst, partLast)}.`;
+ 
+   const notices = (
+     <>
+diff --git a/frontend/src/components/QuizUI/QuizStartScreen.jsx b/frontend/src/components/QuizUI/QuizStartScreen.jsx
+index df78da2..0184cbf 100644
+--- a/frontend/src/components/QuizUI/QuizStartScreen.jsx
++++ b/frontend/src/components/QuizUI/QuizStartScreen.jsx
+@@ -3,47 +3,61 @@ import { useExamPreferences } from "./ExamChrome";
+ import "../../styles/ielts-tokens.css";
+ import "../../styles/ielts-utilities.css";
+ import "../../styles/exam-shell.css";
++import "../../styles/ielts-cd.css";
+ 
++/** Trang hướng dẫn trước khi thi — bố cục như màn "Test information" của IELTS thi máy. */
+ const QuizStartScreen = ({ instruction, onStart, timeLimit }) => {
+   const prefs = useExamPreferences();
++  const hasTime = Number(timeLimit) > 0;
+   return (
+     <div
+-      className="ielts-exam ielts-center"
++      className="ielts-exam ielts-shell ielts-cd"
+       data-theme={prefs.theme === "light" ? undefined : prefs.theme}
+       data-textsize={prefs.textSize}
+     >
+-      <div className="ielts-intro">
+-        <div className="ielts-intro__head">
+-          <div className="ielts-intro__icon" aria-hidden="true">
+-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+-            </svg>
+-          </div>
+-          <h2 className="ielts-intro__title">Hướng dẫn làm bài</h2>
+-          <p className="ielts-intro__sub">Vui lòng đọc kỹ thông tin trước khi bắt đầu</p>
+-          {Number(timeLimit) > 0 && (
+-            <div className="ielts-intro__meta">
+-              <span className="ielts-chip">⏱ {timeLimit} phút</span>
+-            </div>
+-          )}
++      <header className="ielts-header">
++        <div className="ielts-brand">
++          <span className="ielts-brand__mark" aria-hidden="true">V</span>
++          <h1 className="ielts-brand__title">Hướng dẫn làm bài</h1>
++        </div>
++      </header>
++      <div className="ielts-cd-subbar">
++        <div className="ielts-cd-subbar__copy">
++          <p className="ielts-cd-subbar__title">Thông tin bài thi</p>
++          <p className="ielts-cd-subbar__text">Vui lòng đọc kỹ thông tin trước khi bắt đầu</p>
+         </div>
+-        <div className="ielts-intro__body">
+-          <div className="ielts-instructions ielts-intro__scroll">
++      </div>
++
++      <main className="ielts-shell__main">
++        <div className="ielts-cd-info">
++          {hasTime && (
++            <p className="ielts-cd-info__meta">
++              Thời gian làm bài: <strong>{timeLimit} phút</strong>
++            </p>
++          )}
++          <div className="ielts-instructions">
+             {instruction ? (
+               <div style={{ whiteSpace: "pre-wrap" }} dangerouslySetInnerHTML={{ __html: instruction }} />
+             ) : (
+-              <p style={{ color: "var(--text-muted)", fontStyle: "italic", textAlign: "center", margin: 0 }}>
++              <p style={{ color: "var(--text-muted)", fontStyle: "italic", margin: 0 }}>
+                 Không có hướng dẫn bổ sung cho bài thi này.
+               </p>
+             )}
+           </div>
+-          <div className="ielts-intro__cta">
+-            <button type="button" className="ielts-btn ielts-btn--primary ielts-btn--lg" onClick={onStart}>
+-              🚀 Bắt đầu làm bài
+-            </button>
+-          </div>
++          <p className="ielts-cd-info__note">
++            Khi bạn bấm <strong>Bắt đầu làm bài</strong>, đồng hồ sẽ chạy và không thể tạm dừng.
++          </p>
+         </div>
+-      </div>
++      </main>
++
++      <footer className="ielts-footer">
++        <div className="ielts-footer__nav" />
++        <div className="ielts-footer__actions">
++          <button type="button" className="ielts-btn ielts-btn--primary" onClick={onStart}>
++            Bắt đầu làm bài →
++          </button>
++        </div>
++      </footer>
+     </div>
+   );
+ };
+diff --git a/frontend/src/components/QuizUI/QuizSubmitScreen.jsx b/frontend/src/components/QuizUI/QuizSubmitScreen.jsx
+index 039eb91..471e7e1 100644
+--- a/frontend/src/components/QuizUI/QuizSubmitScreen.jsx
++++ b/frontend/src/components/QuizUI/QuizSubmitScreen.jsx
+@@ -3,6 +3,7 @@ import { useExamPreferences } from "./ExamChrome";
+ import "../../styles/ielts-tokens.css";
+ import "../../styles/ielts-utilities.css";
+ import "../../styles/exam-shell.css";
++import "../../styles/ielts-cd.css";
+ 
+ const displayAnswer = (value) => {
+   if (value === null || value === undefined || value === "") return "—";
+@@ -14,22 +15,27 @@ const QuizSubmitScreen = ({ score, message, reviewAnswers = [], children }) => {
+   const prefs = useExamPreferences();
+   return (
+     <div
+-      className="ielts-exam ielts-center"
++      className="ielts-exam ielts-shell ielts-cd"
+       data-theme={prefs.theme === "light" ? undefined : prefs.theme}
+       data-textsize={prefs.textSize}
+     >
+-      <div className="ielts-intro" style={{ maxWidth: "38rem", textAlign: "center" }}>
+-        <div className="ielts-intro__head">
+-          <div className="ielts-intro__icon" aria-hidden="true" style={{ background: "var(--result-correct-bg)", color: "var(--result-correct-text)" }}>
+-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
++      <header className="ielts-header">
++        <div className="ielts-brand">
++          <span className="ielts-brand__mark" aria-hidden="true">V</span>
++          <h1 className="ielts-brand__title">Kết thúc bài thi</h1>
++        </div>
++      </header>
++
++      <main className="ielts-shell__main">
++        <div className="ielts-cd-info ielts-cd-info--center">
++          <div className="ielts-cd-finish__tick" aria-hidden="true">
++            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+               <polyline strokeLinecap="round" strokeLinejoin="round" points="20 6 9 17 4 12" />
+             </svg>
+           </div>
+-          <h2 className="ielts-intro__title">Nộp bài thành công!</h2>
+-          <p className="ielts-intro__sub">Bạn đã hoàn thành bài kiểm tra</p>
+-        </div>
++          <h2 className="ielts-cd-finish__title">Nộp bài thành công!</h2>
++          <p className="ielts-cd-info__meta">Bạn đã hoàn thành bài kiểm tra</p>
+ 
+-        <div className="ielts-intro__body">
+           {score !== null && score !== undefined && (
+             <div className="ielts-score-card">
+               <span className="ielts-score-card__label">Điểm số của bạn</span>
+@@ -44,7 +50,7 @@ const QuizSubmitScreen = ({ score, message, reviewAnswers = [], children }) => {
+           )}
+ 
+           {reviewAnswers.length > 0 && (
+-            <section className="ielts-review" aria-label="Answer review">
++            <section className="ielts-review" aria-label="Answer review" style={{ textAlign: "start" }}>
+               <h3 style={{ margin: 0, fontSize: "var(--text-lg)" }}>Answer review</h3>
+               {reviewAnswers.map((item) => (
+                 <article key={item.questionId} className="ielts-review__item">
+@@ -66,9 +72,15 @@ const QuizSubmitScreen = ({ score, message, reviewAnswers = [], children }) => {
+               ))}
+             </section>
+           )}
+-          {children && <div className="ielts-intro__cta">{children}</div>}
+         </div>
+-      </div>
++      </main>
++
++      {children && (
++        <footer className="ielts-footer">
++          <div className="ielts-footer__nav" />
++          <div className="ielts-footer__actions">{children}</div>
++        </footer>
++      )}
+     </div>
+   );
+ };
+diff --git a/frontend/src/components/renderer/EssayRenderer.js b/frontend/src/components/renderer/EssayRenderer.js
+index 7daf946..db19100 100644
+--- a/frontend/src/components/renderer/EssayRenderer.js
++++ b/frontend/src/components/renderer/EssayRenderer.js
+@@ -1,30 +1,7 @@
+ import React, { useState, useEffect, useRef, useMemo } from "react";
+ import ClozeTextRenderer from "./ClozeTextRenderer";
+ import { getEssayDisplayAnswer } from "./essayAnswer";
+-import {
+-  Card,
+-  Input,
+-  Progress,
+-  Button,
+-  Space,
+-  Typography,
+-  Tag,
+-  Tooltip,
+-  message,
+-} from "antd";
+-import {
+-  EditOutlined,
+-  CheckCircleOutlined,
+-  FileTextOutlined,
+-  CopyOutlined,
+-  DeleteOutlined,
+-  FontSizeOutlined,
+-  FullscreenOutlined,
+-  FullscreenExitOutlined,
+-} from "@ant-design/icons";
+-
+-const { TextArea } = Input;
+-const { Text, Title } = Typography;
++import SplitPane from "./SplitPane";
+ 
+ const EssayRenderer = ({
+   question,
+@@ -51,10 +28,6 @@ const EssayRenderer = ({
+     extractCloze(initialAnswer)
+   );
+   const [wordCount, setWordCount] = useState(0);
+-  const [charCount, setCharCount] = useState(0);
+-  const [fontSize, setFontSize] = useState(16);
+-  const [isFullscreen, setIsFullscreen] = useState(false);
+-  const containerRef = useRef(null);
+   const textAreaRef = useRef(null);
+ 
+   // ✅ FIX: Thêm ref để track lần đầu load
+@@ -111,9 +84,7 @@ const EssayRenderer = ({
+   }, [showCorrectAnswer, frozenAnswer, initialAnswer]);
+ 
+   const updateCounts = (text) => {
+-    const chars = text.length;
+     const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+-    setCharCount(chars);
+     setWordCount(words);
+   };
+ 
+@@ -145,306 +116,54 @@ const EssayRenderer = ({
+     onAnswerChange?.(question.id, updated);
+   };
+ 
+-  const getWordCountStatus = () => {
+-    if (wordCount < minWords) return "exception";
+-    return "success";
+-  };
+-
+-  const getWordCountPercent = () => {
+-    return Math.min((wordCount / minWords) * 100, 100);
+-  };
+-
+-  const handleCopy = () => {
+-    navigator.clipboard.writeText(answer);
+-    message.success("Essay copied to clipboard!");
+-  };
+-
+-  const handleClear = () => {
+-    setAnswer("");
+-    updateCounts("");
+-    if (hasCloze) {
+-      onAnswerChange?.(question.id, { ...clozeAnswers, essay: "" });
+-    } else if (
+-      typeof initialAnswer === "object" &&
+-      initialAnswer !== null &&
+-      !Array.isArray(initialAnswer)
+-    ) {
+-      onAnswerChange?.(question.id, { ...initialAnswer, essay: "" });
+-    } else {
+-      onAnswerChange?.(question.id, "");
+-    }
+-    message.info("Essay cleared");
+-  };
+-
+-  const toggleFullscreen = () => {
+-    if (!isFullscreen) {
+-      if (containerRef.current?.requestFullscreen) {
+-        containerRef.current.requestFullscreen();
+-      }
+-    } else {
+-      if (document.exitFullscreen) {
+-        document.exitFullscreen();
+-      }
+-    }
+-    setIsFullscreen(!isFullscreen);
+-  };
++  const taskHeading = `${taskType}`;
+ 
+   return (
+-    <div
+-      ref={containerRef}
+-      className={`essay-renderer ${isFullscreen ? "fullscreen-mode" : ""}`}
+-      style={{
+-        padding: isFullscreen ? 24 : 0,
+-        background: isFullscreen ? "var(--surface-raised)" : "transparent",
+-        position: isFullscreen ? "fixed" : "relative",
+-        top: isFullscreen ? 0 : "auto",
+-        left: isFullscreen ? 0 : "auto",
+-        right: isFullscreen ? 0 : "auto",
+-        bottom: isFullscreen ? 0 : "auto",
+-        zIndex: isFullscreen ? 9999 : "auto",
+-        height: isFullscreen ? "100vh" : "auto",
+-        overflow: isFullscreen ? "auto" : "visible",
+-      }}
+-    >
+-      {/* Question Content */}
+-      <Card
+-        style={{ marginBottom: 16 }}
+-        title={
+-          <Space>
+-            <FileTextOutlined style={{ fontSize: 18, color: "var(--brand-primary)" }} />
+-            <Text strong style={{ fontSize: 16 }}>
+-              Essay Question
+-            </Text>
+-            {showCorrectAnswer && (
+-              <Tag color="green" icon={<CheckCircleOutlined />}>
+-                Submitted
+-              </Tag>
+-            )}
+-          </Space>
+-        }
+-      >
+-        {question.question_text ? (
+-          <div
+-            className="essay-content"
+-            style={{
+-              fontSize: `${fontSize}px`,
+-              lineHeight: 1.8,
+-              color: "var(--text-primary)",
+-            }}
+-          >
+-            <ClozeTextRenderer
+-              questionText={question.question_text}
+-              questionType={question.question_type || "essay"}
+-              answers={clozeAnswers}
+-              onAnswerChange={handleClozeChange}
+-              question={question}
+-              editable={editable}
+-              showCorrectAnswer={showCorrectAnswer}
+-              fontSize={fontSize}
+-            />
+-          </div>
+-        ) : (
+-          <Text type="secondary">No question content provided.</Text>
+-        )}
+-
+-        {/* Word Count Requirements */}
+-        {minWords && (
+-          <div
+-            style={{
+-              marginTop: 16,
+-              padding: 12,
+-              background: "var(--surface-sunken)",
+-              borderRadius: 6,
+-            }}
+-          >
+-            <Space size={16} wrap>
+-              <div>
+-                <Text strong style={{ fontSize: 14 }}>
+-                  📏 Minimum Requirement:
+-                </Text>
+-              </div>
+-              <Tag color="blue" style={{ fontSize: 13 }}>
+-                {taskType}: {minWords}+ words
+-              </Tag>
+-              <Text type="secondary" style={{ fontSize: 13 }}>
+-                (No maximum limit - write as much as needed to fully answer the
+-                question)
+-              </Text>
+-            </Space>
+-          </div>
+-        )}
+-      </Card>
+-
+-      {/* Control Panel */}
+-      <Card style={{ marginBottom: 16 }}>
+-        <div
+-          style={{
+-            display: "flex",
+-            justifyContent: "space-between",
+-            alignItems: "center",
+-            flexWrap: "wrap",
+-            gap: 12,
+-          }}
+-        >
+-          {/* Stats */}
+-          <Space size={24}>
+-            <div>
+-              <Text type="secondary" style={{ fontSize: 12, display: "block" }}>
+-                Words
+-              </Text>
+-              <Text
+-                strong
+-                style={{
+-                  fontSize: 20,
+-                  color:
+-                    getWordCountStatus() === "success" ? "var(--result-correct-text)" : "var(--result-wrong-text)",
+-                }}
+-              >
+-                {wordCount}
+-              </Text>
+-              <Text type="secondary" style={{ fontSize: 12 }}>
+-                {" "}
+-                / {minWords}+
+-              </Text>
+-            </div>
+-
+-            <div>
+-              <Text type="secondary" style={{ fontSize: 12, display: "block" }}>
+-                Characters
+-              </Text>
+-              <Text strong style={{ fontSize: 20, color: "var(--brand-primary)" }}>
+-                {charCount}
+-              </Text>
+-            </div>
+-
+-            <div style={{ minWidth: 200 }}>
+-              <Progress
+-                percent={getWordCountPercent()}
+-                status={getWordCountStatus()}
+-                size="small"
+-                format={() => (
+-                  <span style={{ fontSize: 11, fontWeight: 600 }}>
+-                    {wordCount < minWords
+-                      ? `${minWords - wordCount} more`
+-                      : `${wordCount - minWords}+ over`}
+-                  </span>
+-                )}
++    <SplitPane
++      left={
++        <div className="ielts-writing-task">
++          <p className="ielts-writing-task__tag">{taskHeading}</p>
++          {question.question_text ? (
++            <div className="essay-content" style={{ lineHeight: 1.8, color: "var(--text-primary)" }}>
++              <ClozeTextRenderer
++                questionText={question.question_text}
++                questionType={question.question_type || "essay"}
++                answers={clozeAnswers}
++                onAnswerChange={handleClozeChange}
++                question={question}
++                editable={editable}
++                showCorrectAnswer={showCorrectAnswer}
++                fontSize={16}
+               />
+             </div>
+-          </Space>
+-
+-          {/* Controls */}
+-          <Space size={8}>
+-            <Tooltip title="Decrease font size">
+-              <Button
+-                icon={<FontSizeOutlined />}
+-                size="small"
+-                onClick={() => setFontSize(Math.max(12, fontSize - 2))}
+-              >
+-                A-
+-              </Button>
+-            </Tooltip>
+-
+-            <Tooltip title="Increase font size">
+-              <Button
+-                icon={<FontSizeOutlined />}
+-                size="small"
+-                onClick={() => setFontSize(Math.min(22, fontSize + 2))}
+-              >
+-                A+
+-              </Button>
+-            </Tooltip>
+-
+-            {!showCorrectAnswer && editable && (
+-              <>
+-                <Tooltip title="Copy essay">
+-                  <Button
+-                    icon={<CopyOutlined />}
+-                    size="small"
+-                    onClick={handleCopy}
+-                    disabled={!answer}
+-                  />
+-                </Tooltip>
+-
+-                <Tooltip title="Clear essay">
+-                  <Button
+-                    icon={<DeleteOutlined />}
+-                    size="small"
+-                    danger
+-                    onClick={handleClear}
+-                    disabled={!answer}
+-                  />
+-                </Tooltip>
+-              </>
+-            )}
+-
+-            <Tooltip
+-              title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+-            >
+-              <Button
+-                icon={
+-                  isFullscreen ? (
+-                    <FullscreenExitOutlined />
+-                  ) : (
+-                    <FullscreenOutlined />
+-                  )
+-                }
+-                size="small"
+-                onClick={toggleFullscreen}
+-              />
+-            </Tooltip>
+-          </Space>
++          ) : (
++            <p style={{ color: "var(--text-muted)" }}>Chưa có nội dung đề bài.</p>
++          )}
++          {minWords ? (
++            <p className="ielts-writing-task__req">
++              Viết ít nhất <strong>{minWords} từ</strong>.
++            </p>
++          ) : null}
+         </div>
+-      </Card>
+-
+-      {/* Essay Input */}
+-      <Card
+-        title={
+-          <Space>
+-            <EditOutlined style={{ fontSize: 16, color: "var(--result-correct-text)" }} />
+-            <Text strong>Your Answer</Text>
+-          </Space>
+-        }
+-      >
+-        <TextArea
+-          ref={textAreaRef}
+-          value={answer}
+-          onChange={handleChange}
+-          placeholder={
+-            editable
+-              ? "Write your answer here...\n\nTips:\n• Be clear and concise\n• Use proper grammar and punctuation\n• Organize your thoughts in paragraphs\n• Review before submitting"
+-              : ""
+-          }
+-          disabled={!editable}
+-          autoSize={{ minRows: 10, maxRows: isFullscreen ? 30 : 20 }}
+-          style={{
+-            fontSize: `${fontSize}px`,
+-            lineHeight: 1.8,
+-            fontFamily:
+-              "'Source Sans Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+-            background: editable ? "var(--surface-raised)" : "var(--surface-sunken)",
+-          }}
+-        />
+-
+-        {/* Word Count Warning/Success */}
+-        {editable && wordCount > 0 && (
+-          <div style={{ marginTop: 12 }}>
+-            {wordCount < minWords && (
+-              <Text type="warning" style={{ fontSize: 13 }}>
+-                ⚠️ You need at least {minWords - wordCount} more word(s) to meet
+-                the minimum requirement.
+-              </Text>
+-            )}
+-            {wordCount >= minWords && (
+-              <Text type="success" style={{ fontSize: 13 }}>
+-                ✅ Your essay meets the minimum word count ({wordCount} words).
+-                You can continue writing if needed.
+-              </Text>
+-            )}
++      }
++      right={
++        <div className="ielts-writing-answer">
++          <textarea
++            ref={textAreaRef}
++            className="ielts-writing-textarea"
++            value={answer}
++            onChange={handleChange}
++            disabled={!editable}
++            spellCheck={false}
++            aria-label="Bài viết của bạn"
++          />
++          <div className="ielts-writing-count" aria-live="polite">
++            Số từ: <strong>{wordCount}</strong>
++            {minWords ? <span> / {minWords}</span> : null}
+           </div>
+-        )}
+-      </Card>
+-    </div>
++        </div>
++      }
++    />
+   );
+ };
+ 
+diff --git a/frontend/src/components/renderer/ReadingRenderer.js b/frontend/src/components/renderer/ReadingRenderer.js
+index 950f0e3..66b408b 100644
+--- a/frontend/src/components/renderer/ReadingRenderer.js
++++ b/frontend/src/components/renderer/ReadingRenderer.js
+@@ -1,5 +1,6 @@
+ import React, { useState, useEffect, useRef, useCallback } from "react";
+ import { Tooltip } from "antd";
++import SplitPane from "./SplitPane";
+ import "./ReadingRenderer.css";
+ 
+ const ReadingRenderer = ({
+@@ -13,14 +14,10 @@ const ReadingRenderer = ({
+   editable = true,
+ }) => {
+   const [answers, setAnswers] = useState(initialAnswer || {});
+-  const [splitRatio, setSplitRatio] = useState(50);
+-  const [mobileTab, setMobileTab] = useState("passage");
+   const [shuffledOptions, setShuffledOptions] = useState({});
+   const [hlTool, setHlTool] = useState(null);
+-  const splitRef = useRef(null);
+   const passagePaneRef = useRef(null);
+   const passageRef = useRef(null);
+-  const draggingRef = useRef(false);
+ 
+   useEffect(() => {
+     if (
+@@ -290,30 +287,6 @@ const ReadingRenderer = ({
+     return walkNodes(container);
+   };
+ 
+-  // ---------- Chia đôi màn hình: kéo thanh phân cách ----------
+-  const clampRatio = (value) => Math.min(75, Math.max(25, Math.round(value)));
+-  const onDividerPointerDown = (e) => {
+-    draggingRef.current = true;
+-    e.currentTarget.setPointerCapture?.(e.pointerId);
+-  };
+-  const onDividerPointerMove = (e) => {
+-    if (!draggingRef.current || !splitRef.current) return;
+-    const rect = splitRef.current.getBoundingClientRect();
+-    setSplitRatio(clampRatio(((e.clientX - rect.left) / rect.width) * 100));
+-  };
+-  const onDividerPointerUp = () => {
+-    draggingRef.current = false;
+-  };
+-  const onDividerKeyDown = (e) => {
+-    if (e.key === "ArrowLeft") {
+-      e.preventDefault();
+-      setSplitRatio((r) => clampRatio(r - 5));
+-    } else if (e.key === "ArrowRight") {
+-      e.preventDefault();
+-      setSplitRatio((r) => clampRatio(r + 5));
+-    }
+-  };
+-
+   // ---------- Highlight văn bản trong bài đọc (như bản thi máy) ----------
+   const toolPosition = (rect) => {
+     const pane = passagePaneRef.current;
+@@ -403,38 +376,11 @@ const ReadingRenderer = ({
+   }, [closeToolOnEscape]);
+ 
+   return (
+-    <div className="ielts-cd-split-wrap">
+-      <div className="ielts-cd-tabs" role="tablist" aria-label="Chuyển giữa bài đọc và câu hỏi">
+-        <button
+-          type="button"
+-          role="tab"
+-          aria-selected={mobileTab === "passage"}
+-          onClick={() => setMobileTab("passage")}
+-        >
+-          Bài đọc
+-        </button>
+-        <button
+-          type="button"
+-          role="tab"
+-          aria-selected={mobileTab === "questions"}
+-          onClick={() => setMobileTab("questions")}
+-        >
+-          Câu hỏi
+-        </button>
+-      </div>
+-
+-      <div
+-        ref={splitRef}
+-        className="ielts-split-layout ielts-cd-split"
+-        style={{ "--cd-cols": `${splitRatio}fr 10px ${100 - splitRatio}fr` }}
+-      >
+-        <div
+-          ref={passagePaneRef}
+-          className="ielts-pane ielts-pane--passage"
+-          data-mobile-hidden={mobileTab !== "passage" ? "true" : undefined}
+-          style={{ position: "relative" }}
+-          onScroll={() => setHlTool(null)}
+-        >
++    <SplitPane
++      leftPaneRef={passagePaneRef}
++      onLeftScroll={() => setHlTool(null)}
++      left={
++        <>
+           <div
+             ref={passageRef}
+             className="ielts-passage-body"
+@@ -458,32 +404,10 @@ const ReadingRenderer = ({
+               )}
+             </div>
+           )}
+-        </div>
+-
+-        <div
+-          className="ielts-divider-handle"
+-          role="separator"
+-          aria-orientation="vertical"
+-          aria-label="Kéo để đổi độ rộng bài đọc và câu hỏi"
+-          aria-valuemin={25}
+-          aria-valuemax={75}
+-          aria-valuenow={splitRatio}
+-          tabIndex={0}
+-          onPointerDown={onDividerPointerDown}
+-          onPointerMove={onDividerPointerMove}
+-          onPointerUp={onDividerPointerUp}
+-          onPointerCancel={onDividerPointerUp}
+-          onKeyDown={onDividerKeyDown}
+-        />
+-
+-        <div
+-          className="ielts-pane ielts-pane--question"
+-          data-mobile-hidden={mobileTab !== "questions" ? "true" : undefined}
+-        >
+-          <div className="ielts-qpane-body rendered-question">{parseQuestionText()}</div>
+-        </div>
+-      </div>
+-    </div>
++        </>
++      }
++      right={<div className="ielts-qpane-body rendered-question">{parseQuestionText()}</div>}
++    />
+   );
+ };
+ 
+diff --git a/frontend/src/components/renderer/SplitPane.jsx b/frontend/src/components/renderer/SplitPane.jsx
+new file mode 100644
+index 0000000..781a0d7
+--- /dev/null
++++ b/frontend/src/components/renderer/SplitPane.jsx
+@@ -0,0 +1,107 @@
++import React, { useEffect, useRef, useState } from "react";
++
++const clampRatio = (value) => Math.min(75, Math.max(25, Math.round(value)));
++const STACK_QUERY = "(max-width: 699px)";
++
++const useStacked = () => {
++  const get = () =>
++    typeof window !== "undefined" && window.matchMedia
++      ? window.matchMedia(STACK_QUERY).matches
++      : false;
++  const [stacked, setStacked] = useState(get);
++  useEffect(() => {
++    if (!window.matchMedia) return undefined;
++    const mq = window.matchMedia(STACK_QUERY);
++    const onChange = () => setStacked(mq.matches);
++    mq.addEventListener?.("change", onChange);
++    return () => mq.removeEventListener?.("change", onChange);
++  }, []);
++  return stacked;
++};
++
++/**
++ * Chia đôi màn hình kiểu IELTS thi máy: trái = đề/bài đọc, phải = câu hỏi/bài viết.
++ * Luôn hiển thị CẢ HAI khung cùng lúc (không dùng tab):
++ *  - từ 700px trở lên: hai cột cạnh nhau, thanh kéo dọc;
++ *  - điện thoại dọc (<700px): xếp trên–dưới, thanh kéo ngang.
++ * Kéo bằng chuột/cảm ứng hoặc phím mũi tên.
++ */
++const SplitPane = ({ left, right, leftPaneRef, onLeftScroll }) => {
++  const [ratio, setRatio] = useState(50);
++  const stacked = useStacked();
++  const splitRef = useRef(null);
++  const draggingRef = useRef(false);
++
++  const onPointerDown = (e) => {
++    draggingRef.current = true;
++    e.currentTarget.setPointerCapture?.(e.pointerId);
++  };
++  const onPointerMove = (e) => {
++    if (!draggingRef.current || !splitRef.current) return;
++    const rect = splitRef.current.getBoundingClientRect();
++    const pct = stacked
++      ? ((e.clientY - rect.top) / rect.height) * 100
++      : ((e.clientX - rect.left) / rect.width) * 100;
++    setRatio(clampRatio(pct));
++  };
++  const onPointerUp = () => {
++    draggingRef.current = false;
++  };
++  const onKeyDown = (e) => {
++    const dec = stacked ? "ArrowUp" : "ArrowLeft";
++    const inc = stacked ? "ArrowDown" : "ArrowRight";
++    if (e.key === dec) {
++      e.preventDefault();
++      setRatio((r) => clampRatio(r - 5));
++    } else if (e.key === inc) {
++      e.preventDefault();
++      setRatio((r) => clampRatio(r + 5));
++    }
++  };
++
++  const template = `${ratio}fr 10px ${100 - ratio}fr`;
++
++  return (
++    <div className="ielts-cd-split-wrap">
++      <div
++        ref={splitRef}
++        className="ielts-split-layout ielts-cd-split"
++        data-stacked={stacked ? "true" : undefined}
++        style={
++          stacked
++            ? { gridTemplateColumns: "minmax(0, 1fr)", gridTemplateRows: template }
++            : { gridTemplateColumns: template }
++        }
++      >
++        <div
++          ref={leftPaneRef}
++          className="ielts-pane ielts-pane--passage"
++          style={{ position: "relative" }}
++          onScroll={onLeftScroll}
++        >
++          {left}
++        </div>
++
++        <div
++          className="ielts-divider-handle"
++          role="separator"
++          aria-orientation={stacked ? "horizontal" : "vertical"}
++          aria-label="Kéo để đổi kích thước hai khung"
++          aria-valuemin={25}
++          aria-valuemax={75}
++          aria-valuenow={ratio}
++          tabIndex={0}
++          onPointerDown={onPointerDown}
++          onPointerMove={onPointerMove}
++          onPointerUp={onPointerUp}
++          onPointerCancel={onPointerUp}
++          onKeyDown={onKeyDown}
++        />
++
++        <div className="ielts-pane ielts-pane--question">{right}</div>
++      </div>
++    </div>
++  );
++};
++
++export default SplitPane;
+diff --git a/frontend/src/styles/ielts-cd.css b/frontend/src/styles/ielts-cd.css
+index 48e6f8c..c111cf1 100644
+--- a/frontend/src/styles/ielts-cd.css
++++ b/frontend/src/styles/ielts-cd.css
+@@ -99,10 +99,11 @@
+   flex: 1; min-height: 0; height: auto;
+   grid-template-columns: var(--cd-cols, 1fr 10px 1fr);
+ }
+-.ielts-cd .ielts-pane { border-inline-end: 0; }
++.ielts-cd .ielts-pane { border-inline-end: 0; box-sizing: border-box; min-height: 0; }
+ .ielts-cd .ielts-pane--question { background: var(--surface-question); }
+ 
+ .ielts-cd .ielts-divider-handle {
++  display: block; /* ielts-utilities.css ẩn thanh kéo dưới 1024px */
+   position: relative; width: 10px; background: var(--surface-sunken);
+   border-inline: 1px solid var(--border-strong); touch-action: none;
+ }
+@@ -119,18 +120,13 @@
+ .ielts-cd .ielts-hl-toolbar { z-index: var(--z-dropdown); }
+ .ielts-cd .ielts-hl-toolbar .ielts-btn { min-height: 32px; }
+ 
+-/* Tab Bài đọc | Câu hỏi chỉ hiện trên tablet/mobile */
+-.ielts-cd-tabs { display: none; }
+-@media (max-width: 1023px) {
+-  .ielts-cd-tabs { display: flex; flex: none; border-bottom: 1px solid var(--border-strong); background: var(--surface-raised); }
+-  .ielts-cd-tabs button {
+-    flex: 1; padding: var(--space-3); border: 0; border-bottom: 3px solid transparent; background: transparent;
+-    color: var(--text-secondary); font: var(--weight-semibold) var(--text-sm) var(--font-ui); cursor: pointer;
+-  }
+-  .ielts-cd-tabs button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--text-primary); }
+-  .ielts-cd .ielts-cd-split { grid-template-columns: 1fr; }
+-  .ielts-cd .ielts-pane[data-mobile-hidden="true"] { display: none; }
++/* Hai khung luôn hiện cùng lúc. Điện thoại dọc (<700px): xếp trên–dưới, thanh kéo nằm ngang */
++.ielts-cd .ielts-cd-split[data-stacked="true"] .ielts-divider-handle {
++  width: auto; height: 10px; cursor: row-resize;
++  border-inline: 0; border-block: 1px solid var(--border-strong);
+ }
++.ielts-cd .ielts-cd-split[data-stacked="true"] .ielts-divider-handle::after { width: 36px; height: 4px; }
++.ielts-cd .ielts-cd-split[data-stacked="true"] .ielts-pane { padding: var(--space-3) var(--space-4); }
+ 
+ /* ---------- Chân trang: Part + số câu ---------- */
+ .ielts-cd .ielts-footer {
+@@ -186,6 +182,121 @@ button.ielts-cd-part:hover { background: var(--surface-sunken); color: var(--tex
+   .ielts-cd .ielts-header__progress,
+   .ielts-cd .ielts-timer__label,
+   .ielts-cd .ielts-legend { display: none; }
+-  .ielts-cd .ielts-footer { flex-wrap: wrap; }
++  .ielts-cd .ielts-footer { flex-wrap: wrap; row-gap: var(--space-2); }
++  .ielts-cd .ielts-footer__nav.ielts-cd-parts { flex: 1 1 100%; min-width: 0; overflow-x: auto; }
++  .ielts-cd .ielts-footer__actions { flex: 1 1 100%; justify-content: flex-end; }
+   .ielts-cd-subbar__text { display: none; }
+ }
++
++/* =====================================================================
++   Trang hướng dẫn / kết thúc bài thi
++   ===================================================================== */
++.ielts-cd-info { width: 100%; max-width: 46rem; margin: 0 auto; padding: var(--space-6) 0; display: grid; gap: var(--space-4); }
++.ielts-cd-info--center { text-align: center; justify-items: center; }
++.ielts-cd-info--center > * { max-width: 100%; }
++.ielts-cd-info__meta { margin: 0; color: var(--text-secondary); font-size: var(--text-base); }
++.ielts-cd-info__note { margin: 0; padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: var(--text-sm); }
++.ielts-cd-finish__tick {
++  width: 56px; height: 56px; display: grid; place-items: center; border-radius: var(--radius-full);
++  background: var(--result-correct-bg); color: var(--result-correct-text);
++}
++.ielts-cd-finish__title { margin: 0; font-size: var(--text-xl); font-weight: var(--weight-bold); }
++.ielts-cd .ielts-instructions { border-radius: var(--radius-sm); }
++
++/* =====================================================================
++   Writing: đề bài | bài viết
++   ===================================================================== */
++.ielts-writing-task { max-width: 46rem; }
++.ielts-writing-task__tag { margin: 0 0 var(--space-3); font-size: var(--text-lg); font-weight: var(--weight-bold); }
++.ielts-writing-task__req { margin: var(--space-4) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); }
++.ielts-writing-answer { display: flex; flex-direction: column; height: 100%; min-height: 0; }
++.ielts-writing-textarea {
++  flex: 1; min-height: 240px; width: 100%; resize: none; box-sizing: border-box;
++  padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: 2px;
++  background: var(--surface-raised); color: var(--text-primary);
++  font: inherit; font-size: calc(1rem * var(--text-scale, 1)); line-height: 1.7;
++}
++.ielts-writing-textarea:focus { outline: 2px solid var(--text-primary); outline-offset: 0; }
++.ielts-writing-textarea:disabled { background: var(--surface-sunken); cursor: default; }
++.ielts-writing-count { flex: none; padding-top: var(--space-2); font-size: var(--text-sm); color: var(--text-secondary); }
++.ielts-writing-count strong { color: var(--text-primary); }
++
++/* =====================================================================
++   Ô điền đáp án, dropdown, lựa chọn: vuông vức, nét mảnh như đề thi thật
++   (inline-style trong renderer nên cần !important cho hình dạng)
++   ===================================================================== */
++.ielts-cd .gap-input,
++.ielts-cd .gap-dropdown {
++  border-width: 1px !important; border-radius: 2px !important; box-shadow: none !important;
++  min-height: 30px; text-align: center; color: var(--text-primary);
++}
++.ielts-cd .gap-input:not(.correct-answer):not(.incorrect-answer),
++.ielts-cd .gap-dropdown:not(.correct-answer):not(.incorrect-answer) { border-color: var(--text-primary) !important; }
++.ielts-cd .gap-input:focus,
++.ielts-cd .gap-dropdown:focus { outline: 2px solid var(--text-primary); outline-offset: 0; }
++
++.ielts-cd .ielts-option { border-radius: 2px; border: 1px solid var(--border-strong); background: var(--surface-raised); }
++.ielts-cd .ielts-option input[type="radio"],
++.ielts-cd .ielts-option input[type="checkbox"] { accent-color: var(--text-primary) !important; }
++.ielts-cd .ielts-option__badge { border-radius: 2px; background: transparent; border-color: var(--text-primary); color: var(--text-primary); }
++.ielts-cd .ielts-option[data-state="selected"] { background: var(--surface-sunken); border: 2px solid var(--text-primary); }
++.ielts-cd .ielts-option[data-state="selected"] .ielts-option__badge { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface-raised); }
++
++/* Hộp thoại xác nhận nộp bài */
++.ielts-cd .ielts-modal { border-radius: var(--radius-sm); }
++.ielts-cd .ielts-modal__actions .ielts-btn--primary { background: var(--cd-chrome-bg); border-color: var(--cd-chrome-bg); color: var(--cd-chrome-text); }
++
++/* Làm phẳng thẻ câu hỏi: đề thi thật không có card, viền xanh hay badge màu */
++.ielts-cd .ielts-qcard { border: 0; background: transparent; }
++.ielts-cd .ielts-qcard__head { background: transparent; border-bottom: 1px solid var(--border-subtle); padding-inline: 0; }
++.ielts-cd .ielts-qcard__body { padding-inline: 0; }
++.ielts-cd .ielts-qbadge { background: transparent; color: var(--text-primary); padding-inline: 0; font-weight: var(--weight-bold); }
++.ielts-cd .ielts-instructions { background: transparent; border: 0; border-radius: 0; padding: 0; color: var(--text-primary); }
++.ielts-cd .ielts-option { box-sizing: border-box; width: 100%; }
++
++/* =====================================================================
++   Chuẩn hóa so với CSS toàn cục của app (Bootstrap / SCSS / Tailwind)
++   ===================================================================== */
++.ielts-cd .ielts-btn {
++  font-size: var(--text-sm); font-weight: var(--weight-semibold); line-height: 1.2;
++  min-height: 40px; padding: 0 var(--space-4); box-sizing: border-box;
++}
++.ielts-cd .ielts-cd-subbar__actions .ielts-btn { min-height: 36px; }
++.ielts-cd .ielts-option input { margin: 0; align-self: center; }
++.ielts-cd .gap-input,
++.ielts-cd .gap-dropdown { height: 32px !important; padding-block: 0 !important; line-height: 1.2; }
++.ielts-cd .ielts-passage-body :is(h1, h2, h3, h4) {
++  color: var(--text-primary) !important; font-family: inherit; font-size: 1.25em; font-weight: var(--weight-bold); margin: 0 0 0.75em;
++}
++
++/* Các renderer dùng Tailwind (blank-boxes, dropdown sinh tự động, kéo-thả): bỏ thẻ trắng, bóng, bo tròn, màu xanh */
++.ielts-cd .shadow-sm,
++.ielts-cd .shadow { box-shadow: none !important; }
++.ielts-cd .rounded-xl,
++.ielts-cd .rounded-lg { border-radius: 2px !important; }
++.ielts-cd .rendered-question.bg-white { background: transparent !important; border: 0 !important; padding: 0 !important; }
++.ielts-cd .bg-blue-50,
++.ielts-cd .bg-slate-50 { background: var(--surface-sunken) !important; }
++.ielts-cd .border-blue-200,
++.ielts-cd .border-slate-200,
++.ielts-cd .border-slate-300 { border-color: var(--border-strong) !important; }
++.ielts-cd .text-blue-500,
++.ielts-cd .text-blue-600 { color: var(--text-primary) !important; }
++.ielts-cd .bg-emerald-500 { background: var(--text-primary) !important; }
++.ielts-cd .drag-drop-gap { border-style: solid !important; border-width: 1px !important; border-color: var(--text-primary) !important; border-radius: 2px !important; }
++
++/* Find-highlight dùng Ant Design */
++.ielts-cd .ant-card,
++.ielts-cd .ant-alert,
++.ielts-cd .ant-btn,
++.ielts-cd .ant-tag { border-radius: 2px !important; box-shadow: none !important; }
++.ielts-cd .ant-card { border-color: var(--border-strong); background: transparent; }
++.ielts-cd .ant-alert-info { background: var(--surface-sunken); border-color: var(--border-strong); color: var(--text-primary); }
++.ielts-cd .ant-alert-info .ant-alert-icon,
++.ielts-cd .ant-alert-info .anticon { color: var(--text-primary); }
++.ielts-cd .ant-btn-primary { background: var(--cd-chrome-bg) !important; border-color: var(--cd-chrome-bg) !important; color: var(--cd-chrome-text) !important; }
++
++/* Tiêu đề h2–h4 trong khu làm bài: dùng màu chữ theo theme, không lấy màu xanh toàn cục */
++.ielts-cd :is(h2, h3, h4):not(.ielts-brand__title) { color: var(--text-primary) !important; }
++
++.ielts-cd .gap-dropdown { min-width: 8.5rem; max-width: 100%; }
+-- 
+2.43.0
+

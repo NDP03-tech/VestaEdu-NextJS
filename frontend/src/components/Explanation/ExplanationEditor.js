@@ -19,9 +19,9 @@ const EDITOR_INIT = {
 
 // Style cho HTML do TinyMCE sinh ra (Tailwind preflight đã reset list, link...)
 const CONTENT_CLASSES =
-  "text-sm leading-relaxed text-slate-800 " +
+  "text-sm leading-relaxed text-[color:var(--va-text)] " +
   "[&_p]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 " +
-  "[&_a]:text-blue-600 [&_a]:underline [&_img]:h-auto [&_img]:max-w-full";
+  "[&_a]:text-[color:var(--va-brand-text)] [&_a]:underline [&_img]:h-auto [&_img]:max-w-full";
 
 const ExplanationEditor = ({ value, onChange }) => {
   const [content, setContent] = useState(value || "");
@@ -60,7 +60,7 @@ const ExplanationEditor = ({ value, onChange }) => {
           startEditing();
         }
       }}
-      className="min-h-[120px] cursor-pointer p-4 transition-colors hover:bg-slate-50 focus:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500/30"
+      className="min-h-[120px] cursor-pointer p-4 transition-colors hover:bg-[var(--va-bg-app)] focus:bg-[var(--va-bg-app)] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[color:var(--va-brand)]"
     >
       {content ? (
         <div
@@ -68,7 +68,7 @@ const ExplanationEditor = ({ value, onChange }) => {
           dangerouslySetInnerHTML={{ __html: content }}
         />
       ) : (
-        <p className="m-0 text-sm italic text-slate-400">
+        <p className="m-0 text-sm italic text-[color:var(--va-text-subtle)]">
           Click to add explanation...
         </p>
       )}
