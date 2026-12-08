@@ -25,7 +25,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import config from "../config";
 import apiClient from "../services/apiClient";
-import { unwrapApiData, unwrapApiList } from "../utils/apiResponse";
+import { unwrapApiList } from "../utils/apiResponse";
 const { Title, Text } = Typography;
 const { Search } = Input;
 
