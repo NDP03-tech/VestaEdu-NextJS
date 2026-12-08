@@ -66,6 +66,7 @@ export function createTypeOrmRepositories() {
       DataSourceConfig.getRepository(Class),
       DataSourceConfig.getRepository(ClassStudent),
       DataSourceConfig.getRepository(ClassQuiz),
+      DataSourceConfig.getRepository(User),
     ),
     courses: new CourseRepository(DataSourceConfig.getRepository(Course)),
     courseRegistrations: new CourseRegistrationRepository(
