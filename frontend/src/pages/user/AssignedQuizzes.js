@@ -92,7 +92,7 @@ const AssignedQuizzes = () => {
               const bestAttempt = unwrapApiData(await bestRes.json());
 
               // ✅ Để lấy tổng số attempts, cần fetch thêm
-              let totalAttempts = bestAttempt.attemptNumber || 0;
+              let totalAttempts = bestAttempt?.attemptNumber || 0;
 
               // Optional: Fetch all attempts để có số chính xác
               try {
