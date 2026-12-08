@@ -46,8 +46,10 @@ const CategoryPage = () => {
     try {
       const res = await apiClient.get(`${config.API_URL}/api/categories`);
       setCategories(unwrapApiList(res.data));
+      return true;
     } catch (err) {
       message.error("Failed to fetch categories");
+      return false;
     }
   };
 
@@ -57,12 +59,25 @@ const CategoryPage = () => {
     }
 
     try {
-      const res = await apiClient.post(`${config.API_URL}/api/categories`, { name: newCategory });
-      setCategories((prev) => [...prev, unwrapApiData(res.data)]);
+      // The create use case currently returns void, so its response does not
+      // contain the created Category. Re-fetch the persisted list instead of
+      // appending an empty/undefined response object to React state.
+      await apiClient.post(`${config.API_URL}/api/categories`, {
+        name: newCategory.trim(),
+      });
       setNewCategory("");
-      message.success("Category added successfully!");
+
+      const refreshed = await fetchCategories();
+      if (refreshed) {
+        message.success("Category added successfully!");
+      } else {
+        message.warning("Category was created, but the list could not be refreshed.");
+      }
     } catch (err) {
-      message.error("❌ Category already exists or an error occurred.");
+      message.error(
+        err.response?.data?.message ||
+          "Category already exists or an error occurred.",
+      );
     }
   };
 
@@ -110,8 +125,10 @@ const CategoryPage = () => {
   };
 
   // Filter categories by search
-  const filteredCategories = categories.filter((cat) =>
-    cat.name.toLowerCase().includes(searchText.toLowerCase())
+  const filteredCategories = categories.filter(
+    (cat) =>
+      typeof cat?.name === "string" &&
+      cat.name.toLowerCase().includes(searchText.toLowerCase()),
   );
 
   // Statistics
