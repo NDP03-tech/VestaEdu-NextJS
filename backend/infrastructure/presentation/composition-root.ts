@@ -272,6 +272,7 @@ export function createWorkflowControllers() {
         request.body as never,
       ),
     getUsers: () => new GetAllUsersUseCase(repositories.users).execute(),
+    getStudents: () => repositories.users.getStudents(),
     addUser: (request) =>
       new CreateUserUseCase(repositories.users, passwordHasher).execute(
         request.body as never,
