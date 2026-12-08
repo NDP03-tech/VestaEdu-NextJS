@@ -236,10 +236,10 @@ const QuestionFormTest = ({
   const summary = plainText(questionText);
 
   return (
-    <div id={`qcard-${questionIndex}`} className="scroll-mt-[150px]">
-      <div className="overflow-hidden rounded-xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] shadow-sm transition-shadow hover:shadow-md">
+    <div id={`qcard-${questionIndex}`} className="qb-question scroll-mt-[150px]">
+      <div className="qb-question__card overflow-hidden rounded-xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] shadow-sm transition-shadow hover:shadow-md">
         {/* Header */}
-        <div className="flex items-center gap-3 px-4 py-3">
+        <div className="qb-question__header flex items-center gap-3 px-4 py-3">
           <button
             type="button"
             onClick={() => setIsCollapsed(!isCollapsed)}
@@ -247,7 +247,7 @@ const QuestionFormTest = ({
             aria-label={isCollapsed ? "Mở rộng câu hỏi" : "Thu gọn câu hỏi"}
             className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--va-brand-soft)] text-sm font-bold text-[color:var(--va-brand-text)]">
+            <span className="qb-question__number flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--va-brand-soft)] text-sm font-bold text-[color:var(--va-brand-text)]">
               {questionIndex + 1}
             </span>
             <span className="min-w-0 flex-1">
@@ -295,9 +295,9 @@ const QuestionFormTest = ({
 
         {/* Body */}
         {!isCollapsed && (
-          <div className="space-y-5 border-t border-[color:var(--va-border)] bg-[var(--va-bg-app)] px-5 py-6">
+          <div className="qb-question__body space-y-5 border-t border-[color:var(--va-border)] bg-[var(--va-bg-app)] px-5 py-6">
             {/* Settings */}
-            <div className="flex flex-col gap-4 rounded-lg border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] p-4 sm:flex-row">
+            <div className="qb-question__settings flex flex-col gap-4 rounded-lg border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] p-4 sm:flex-row">
               <div className="flex flex-1 flex-col gap-1.5">
                 <label className="text-sm font-medium text-[color:var(--va-text-muted)]">
                   Loại câu hỏi
