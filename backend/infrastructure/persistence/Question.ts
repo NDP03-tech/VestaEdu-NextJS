@@ -7,6 +7,7 @@ import {
   ManyToOne,
   JoinColumn,
 } from "typeorm";
+import { Relation } from "typeorm";
 import { Quiz } from "./Quiz";
 
 export enum QuestionType {
@@ -33,7 +34,7 @@ export class Question {
   // Question.belongsTo(Quiz, { foreignKey: 'quiz_id', as: 'quiz' })
   @ManyToOne(() => Quiz, (quiz) => quiz.questions, { nullable: false })
   @JoinColumn({ name: "quiz_id" })
-  quiz!: Quiz;
+  quiz!: Relation<Quiz>;
 
   @Column({ name: "question_text", type: "text", nullable: false })
   question_text!: string;
