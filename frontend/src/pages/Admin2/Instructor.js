@@ -190,7 +190,6 @@ const AdminInstructor = () => {
             src={getOptimizedImageUrl(r.image, 160)}
             width={50}
             height={50}
-            preview={false}
           />
           <div>
             <Text strong>{r.name}</Text>
