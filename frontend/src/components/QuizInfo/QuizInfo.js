@@ -103,7 +103,7 @@ const MESSAGES = [
 /* ------------------------------------------------------------------ */
 
 const Field = ({ label, hint, children }) => (
-  <div className="flex flex-col gap-1.5">
+  <div className="qb-field flex flex-col gap-1.5">
     <label className="text-sm font-medium text-[color:var(--va-text)]">{label}</label>
     {children}
     {hint && <span className="text-xs text-[color:var(--va-text-subtle)]">{hint}</span>}
@@ -111,7 +111,7 @@ const Field = ({ label, hint, children }) => (
 );
 
 const Section = ({ icon, tone = "brand", title, desc, children }) => (
-  <section className="rounded-xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] p-5 shadow-sm">
+  <section className="qb-info-card rounded-xl border border-[color:var(--va-border)] bg-[var(--va-bg-surface)] p-5 shadow-sm">
     <header className="mb-4 flex items-start gap-3">
       <span className="va-chip-icon" data-tone={tone} style={{ width: 36, height: 36, fontSize: 16 }} aria-hidden="true">
         {icon}
@@ -126,7 +126,7 @@ const Section = ({ icon, tone = "brand", title, desc, children }) => (
 );
 
 const ToggleRow = ({ label, hint, checked, onChange }) => (
-  <div className="flex items-center justify-between gap-4 rounded-lg bg-[var(--va-bg-surface-2)] px-3 py-2.5">
+  <div className="qb-toggle-row flex items-center justify-between gap-4 rounded-lg bg-[var(--va-bg-surface-2)] px-3 py-2.5">
     <span className="min-w-0">
       <span className="block text-sm text-[color:var(--va-text)]">{label}</span>
       {hint && <span className="block text-xs text-[color:var(--va-text-subtle)]">{hint}</span>}
@@ -249,7 +249,7 @@ const QuizInfo = ({ onQuizInfoChange, quizId, quizInfo = {} }) => {
   const isExam = uiSettings.mode === "exam";
 
   return (
-    <div className="grid w-full grid-cols-1 gap-5 xl:grid-cols-2">
+    <div className="qb-info-grid grid w-full grid-cols-1 gap-5 xl:grid-cols-2">
       {/* Cột trái */}
       <div className="space-y-5">
         <Section
