@@ -4,6 +4,7 @@ import { convertOldClozeDropLinks } from "../../utils/convertLegacyCloze.js";
 import "./styles.css";
 import config from "../../config";
 import { optimizeImageForUpload } from "../../utils/optimizeImageForUpload";
+import { getOptimizedImageUrl } from "../../utils/getOptimizedImageUrl";
 
 /* ------------------------------------------------------------------ */
 /* Constants                                                           */
@@ -122,6 +123,9 @@ const uploadMedia = async (formData) => {
   if (!originalFile) throw new Error("No image selected");
 
   const file = await optimizeImageForUpload(originalFile);
+  if (file.size > 20 * 1024 * 1024) {
+    throw new Error("Image is still larger than 20 MB after optimization.");
+  }
   const payload = new FormData();
   payload.append("file", file, file.name);
 
@@ -165,11 +169,14 @@ const pickImage = (callback, value, meta) => {
       uploadMedia(formData)
         .then((json) => {
           if (json.fileUrl) {
-            callback(json.fileUrl, {
+            const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+            const width = Math.round(img.width * scale);
+            const height = Math.round(img.height * scale);
+            callback(getOptimizedImageUrl(json.fileUrl, 1200), {
               alt: file.name || "",
-              width: img.width,
-              height: img.height,
-              style: `width: ${img.width}px; height: auto;`,
+              width,
+              height,
+              style: `max-width: 100%; width: ${width}px; height: auto;`,
             });
           } else {
             alert("Không nhận được URL ảnh từ server");
@@ -196,7 +203,7 @@ const uploadImageHandler = (blobInfo, success, failure) => {
   uploadMedia(formData)
     .then((json) => {
       if (json.fileUrl) {
-        success(json.fileUrl);
+        success(getOptimizedImageUrl(json.fileUrl, 1200));
       } else {
         failure("Không nhận được fileUrl từ backend");
       }
