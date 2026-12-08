@@ -1,4 +1,4 @@
-import { QuizEntity, UserQuizResultEntity } from "../../../domain/entities";
+import { QuestionEntity, QuizEntity, UserQuizResultEntity } from "../../../domain/entities";
 import { SubmitAttemptUseCase } from "../submit-attempt.usecase";
 
 describe("SubmitAttemptUseCase", () => {
@@ -129,4 +129,186 @@ describe("SubmitAttemptUseCase", () => {
       { questionId: 11, answer: "practice answer" },
     ]);
   });
+
+  it("awards checkbox points only when every correct option and no wrong option is selected", async () => {
+    const question = QuestionEntity.reconstitute({
+      id: 21,
+      quizId: 8,
+      questionType: "checkboxes",
+      questionText: "Select all correct answers",
+      points: 2,
+      options: [
+        { text: "A", isCorrect: true },
+        { text: "B", isCorrect: true },
+        { text: "C", isCorrect: false },
+      ],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const result = UserQuizResultEntity.create({
+      userId: 3,
+      quizId: 8,
+      attemptNumber: 1,
+    });
+    const repository = {
+      getById: jest.fn().mockResolvedValue(result),
+      update: jest.fn().mockResolvedValue(undefined),
+    };
+    const queries = {
+      getQuiz: jest.fn().mockResolvedValue(QuizEntity.create({ passingScore: 100 })),
+      getQuestions: jest.fn().mockResolvedValue([question]),
+    };
+    const useCase = new SubmitAttemptUseCase(repository as never, queries);
+
+    const submitted = await useCase.execute("17", 3, [
+      { questionId: 21, answer: ["A", "B"] },
+    ]);
+
+    expect(submitted.score).toBe(100);
+    expect(submitted.passed).toBe(true);
+    expect(submitted.answers).toEqual([
+      expect.objectContaining({
+        questionId: 21,
+        answer: ["A", "B"],
+        isCorrect: true,
+        score: 2,
+      }),
+    ]);
+    expect(repository.update).toHaveBeenCalledWith("17", result);
+  });
+
+  it("gives zero checkbox points when a wrong option is added to the correct selections", async () => {
+    const question = QuestionEntity.reconstitute({
+      id: 22,
+      quizId: 8,
+      questionType: "checkboxes",
+      questionText: "Select all correct answers",
+      points: 2,
+      options: [
+        { text: "A", isCorrect: true },
+        { text: "B", isCorrect: true },
+        { text: "C", isCorrect: false },
+      ],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const result = UserQuizResultEntity.create({
+      userId: 3,
+      quizId: 8,
+      attemptNumber: 1,
+    });
+    const repository = {
+      getById: jest.fn().mockResolvedValue(result),
+      update: jest.fn().mockResolvedValue(undefined),
+    };
+    const queries = {
+      getQuiz: jest.fn().mockResolvedValue(QuizEntity.create({ passingScore: 60 })),
+      getQuestions: jest.fn().mockResolvedValue([question]),
+    };
+    const useCase = new SubmitAttemptUseCase(repository as never, queries);
+
+    const submitted = await useCase.execute("17", 3, [
+      { questionId: 22, answer: ["A", "B", "C"] },
+    ]);
+
+    expect(submitted.score).toBe(0);
+    expect(submitted.passed).toBe(false);
+    expect(submitted.answers[0]).toMatchObject({
+      isCorrect: false,
+      score: 0,
+    });
+  });
+
+  it("does not award checkbox points when a client submits a scalar instead of a selection array", async () => {
+    const question = QuestionEntity.reconstitute({
+      id: 23,
+      quizId: 8,
+      questionType: "checkboxes",
+      questionText: "Select the correct answer",
+      points: 1,
+      options: [
+        { text: "A", isCorrect: true },
+        { text: "B", isCorrect: false },
+      ],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const result = UserQuizResultEntity.create({
+      userId: 3,
+      quizId: 8,
+      attemptNumber: 1,
+    });
+    const repository = {
+      getById: jest.fn().mockResolvedValue(result),
+      update: jest.fn().mockResolvedValue(undefined),
+    };
+    const queries = {
+      getQuiz: jest.fn().mockResolvedValue(QuizEntity.create()),
+      getQuestions: jest.fn().mockResolvedValue([question]),
+    };
+    const useCase = new SubmitAttemptUseCase(repository as never, queries);
+
+    const submitted = await useCase.execute("17", 3, [
+      { questionId: 23, answer: "A" },
+    ]);
+
+    expect(submitted.score).toBe(0);
+    expect(submitted.answers[0]).toMatchObject({
+      isCorrect: false,
+      score: 0,
+    });
+  });
+
+  it("counts unanswered questions in the total possible score and rejects a second submission", async () => {
+    const firstQuestion = QuestionEntity.reconstitute({
+      id: 31,
+      quizId: 8,
+      questionType: "multiple-choice",
+      questionText: "Question 1",
+      points: 1,
+      correctAnswer: "A",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const secondQuestion = QuestionEntity.reconstitute({
+      id: 32,
+      quizId: 8,
+      questionType: "multiple-choice",
+      questionText: "Question 2",
+      points: 1,
+      correctAnswer: "B",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const result = UserQuizResultEntity.create({
+      userId: 3,
+      quizId: 8,
+      attemptNumber: 1,
+    });
+    const repository = {
+      getById: jest.fn().mockResolvedValue(result),
+      update: jest.fn().mockResolvedValue(undefined),
+    };
+    const queries = {
+      getQuiz: jest.fn().mockResolvedValue(QuizEntity.create({ passingScore: 60 })),
+      getQuestions: jest.fn().mockResolvedValue([firstQuestion, secondQuestion]),
+    };
+    const useCase = new SubmitAttemptUseCase(repository as never, queries);
+
+    const submitted = await useCase.execute("17", 3, [
+      { questionId: 31, answer: "A" },
+    ]);
+
+    expect(submitted.score).toBe(50);
+    expect(submitted.passed).toBe(false);
+    expect(submitted.answers).toEqual([
+      expect.objectContaining({ questionId: 31, score: 1, isCorrect: true }),
+      expect.objectContaining({ questionId: 32, answer: null, score: 0, isCorrect: false }),
+    ]);
+    await expect(
+      useCase.execute("17", 3, [{ questionId: 32, answer: "B" }]),
+    ).rejects.toThrow("This attempt has already been submitted");
+    expect(repository.update).toHaveBeenCalledTimes(1);
+  });
+
 });
