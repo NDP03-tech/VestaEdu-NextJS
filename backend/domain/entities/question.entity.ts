@@ -47,6 +47,7 @@ import type {
   QuestionOptionProps,
   CreateQuestionOptionInput,
 } from "../value-object/question-option.vo";
+import { extractClozeBlueprintFromHtml } from "../value-object/extract-cloze-blueprint";
 
 export type { QuestionType } from "../../utils/validation";
 export { QUESTION_TYPES, isValidQuestionType };
