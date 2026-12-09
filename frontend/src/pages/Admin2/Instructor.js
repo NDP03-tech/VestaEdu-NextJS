@@ -38,6 +38,8 @@ import config from "../../config";
 import RichTextEditor from "../../components/Editor/RichTextEditor";
 import apiClient from "../../services/apiClient";
 import { unwrapApiData, unwrapApiList } from "../../utils/apiResponse";
+import { optimizeImageForUpload } from "../../utils/optimizeImageForUpload";
+import { getOptimizedImageUrl } from "../../utils/getOptimizedImageUrl";
 
 const { Title, Text } = Typography;
 const { Option } = Select;
@@ -53,6 +55,8 @@ const AdminInstructor = () => {
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
+  const imageValue = Form.useWatch("image", form);
   const [bioContent, setBioContent] = useState("");
 
   useEffect(() => {
@@ -84,48 +88,72 @@ const AdminInstructor = () => {
 
   // upload image
   const uploadToServer = async (file) => {
+    const optimizedFile = await optimizeImageForUpload(file);
+    if (optimizedFile.size > 20 * 1024 * 1024) {
+      throw new Error("Image is still larger than 20 MB after optimization.");
+    }
     const fd = new FormData();
-    fd.append("file", file);
+    fd.append("file", optimizedFile);
 
     const res = await apiClient.post(`${config.API_URL}/api/upload-media`, fd);
     const data = unwrapApiData(res.data);
-    return data.url ?? data.fileUrl;
+    const url = data.url ?? data.fileUrl;
+    if (!url) throw new Error("Upload completed but the server returned no image URL");
+    return url;
   };
 
   const handleUpload = async ({ file, onSuccess, onError }) => {
-    const url = await uploadToServer(file);
-    if (url) {
+    setImageUploading(true);
+    try {
+      const url = await uploadToServer(file);
       form.setFieldValue("image", url);
-      onSuccess("ok");
-    } else onError();
+      onSuccess({ url });
+      message.success("Image uploaded");
+    } catch (error) {
+      message.error(
+        error.response?.data?.message || error.message || "Image upload failed",
+      );
+      onError(error);
+    } finally {
+      setImageUploading(false);
+    }
   };
 
   const handleSubmit = async () => {
-    const values = await form.validateFields();
+    if (imageUploading) {
+      message.warning("Please wait for the image upload to finish.");
+      return;
+    }
     setSubmitting(true);
-
-    values.bio = bioContent || "";
-
     try {
-      const method = editingId ? "PUT" : "POST";
+      const values = await form.validateFields();
+      values.bio = bioContent || "";
+
       const url = editingId
         ? `${config.API_URL}/api/instructors/${editingId}`
         : `${config.API_URL}/api/instructors`;
 
-      if (method === "PUT") {
+      if (editingId) {
         await apiClient.put(url, values);
       } else {
         await apiClient.post(url, values);
       }
 
-      message.success("Saved!");
-      fetchData();
+      message.success(editingId ? "Instructor updated" : "Instructor created");
+      await fetchData();
       setShowModal(false);
       form.resetFields();
       setBioContent("");
       setEditingId(null);
-    } catch {
-      message.error("Save failed");
+    } catch (error) {
+      // Ant Design already renders field-level validation errors in the form.
+      if (error?.errorFields) return;
+      message.error(
+        error.response?.data?.message ||
+          error.response?.data?.errors?.[0]?.message ||
+          error.message ||
+          "Could not save instructor",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -158,7 +186,11 @@ const AdminInstructor = () => {
       title: "Instructor",
       render: (_, r) => (
         <Space>
-          <Image src={r.image} width={50} height={50} />
+          <Image
+            src={getOptimizedImageUrl(r.image, 160)}
+            width={50}
+            height={50}
+          />
           <div>
             <Text strong>{r.name}</Text>
             <br />
@@ -260,16 +292,26 @@ const AdminInstructor = () => {
         width={900}
       >
         <Form layout="vertical" form={form}>
-          <Form.Item name="name" label="Name" rules={[{ required: true }]}>
-            <Input />
+          <Form.Item
+            name="name"
+            label="Name"
+            rules={[
+              { required: true, whitespace: true, message: "Please enter the instructor name" },
+              { max: 50, message: "Name must be 50 characters or fewer" },
+            ]}
+          >
+            <Input maxLength={50} showCount />
           </Form.Item>
 
           <Form.Item
             name="designation"
             label="Designation"
-            rules={[{ required: true }]}
+            rules={[
+              { required: true, whitespace: true, message: "Please enter a designation" },
+              { max: 255, message: "Designation must be 255 characters or fewer" },
+            ]}
           >
-            <Input />
+            <Input maxLength={255} />
           </Form.Item>
 
           <Form.Item label="Bio">
@@ -277,18 +319,33 @@ const AdminInstructor = () => {
           </Form.Item>
 
           <Form.Item name="image" label="Image">
-            <Upload customRequest={handleUpload} showUploadList={false}>
-              <Button icon={<UploadOutlined />}>Upload</Button>
+            <Upload
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              customRequest={handleUpload}
+              showUploadList={false}
+              disabled={imageUploading}
+            >
+              <Button icon={<UploadOutlined />} loading={imageUploading}>
+                {imageUploading ? "Uploading image..." : "Upload"}
+              </Button>
             </Upload>
-            {form.getFieldValue("image") && (
-              <Image src={form.getFieldValue("image")} width={120} />
+            {imageValue && (
+              <Image
+                src={getOptimizedImageUrl(imageValue, 360)}
+                width={120}
+                style={{ marginTop: 12, objectFit: "cover" }}
+              />
             )}
           </Form.Item>
 
           <Row gutter={12}>
             <Col span={12}>
-              <Form.Item name="email" label="Email">
-                <Input />
+              <Form.Item
+                name="email"
+                label="Email"
+                rules={[{ type: "email", message: "Please enter a valid email address" }]}
+              >
+                <Input type="email" maxLength={255} />
               </Form.Item>
             </Col>
             <Col span={12}>
@@ -298,16 +355,28 @@ const AdminInstructor = () => {
             </Col>
           </Row>
 
-          <Form.Item name="facebook" label="Facebook">
-            <Input />
+          <Form.Item
+            name="facebook"
+            label="Facebook"
+            rules={[{ type: "url", message: "Please enter a complete URL starting with https://" }]}
+          >
+            <Input type="url" placeholder="https://..." />
           </Form.Item>
 
-          <Form.Item name="twitter" label="Twitter">
-            <Input />
+          <Form.Item
+            name="twitter"
+            label="Twitter"
+            rules={[{ type: "url", message: "Please enter a complete URL starting with https://" }]}
+          >
+            <Input type="url" placeholder="https://..." />
           </Form.Item>
 
-          <Form.Item name="linkedin" label="Linkedin">
-            <Input />
+          <Form.Item
+            name="linkedin"
+            label="Linkedin"
+            rules={[{ type: "url", message: "Please enter a complete URL starting with https://" }]}
+          >
+            <Input type="url" placeholder="https://..." />
           </Form.Item>
 
           <Form.Item name="status" label="Status" initialValue="active">
@@ -327,7 +396,7 @@ const AdminInstructor = () => {
       >
         {previewItem && (
           <div style={{ textAlign: "center" }}>
-            <Image src={previewItem.image} width={200} />
+            <Image src={getOptimizedImageUrl(previewItem.image, 640)} width={200} />
 
             <Title level={3}>{previewItem.name}</Title>
             <Text>{previewItem.designation}</Text>

@@ -3,6 +3,8 @@ import { Editor } from "@tinymce/tinymce-react";
 import { convertOldClozeDropLinks } from "../../utils/convertLegacyCloze.js";
 import "./styles.css";
 import config from "../../config";
+import { optimizeImageForUpload } from "../../utils/optimizeImageForUpload";
+import { getOptimizedImageUrl } from "../../utils/getOptimizedImageUrl";
 
 /* ------------------------------------------------------------------ */
 /* Constants                                                           */
@@ -116,11 +118,36 @@ const getTextPosition = (editor, text) =>
 
 const toEncodedJson = (value) => JSON.stringify(value).replace(/"/g, "&quot;");
 
-const uploadMedia = (formData) =>
-  fetch(`${config.API_URL}/api/upload-media`, {
+const uploadMedia = async (formData) => {
+  const originalFile = formData.get("file");
+  if (!originalFile) throw new Error("No image selected");
+
+  const file = await optimizeImageForUpload(originalFile);
+  if (file.size > 20 * 1024 * 1024) {
+    throw new Error("Image is still larger than 20 MB after optimization.");
+  }
+  const payload = new FormData();
+  payload.append("file", file, file.name);
+
+  const token =
+    typeof localStorage !== "undefined" ? localStorage.getItem("token") : null;
+  const response = await fetch(`${config.API_URL}/api/upload-media`, {
     method: "POST",
-    body: formData,
-  }).then((res) => res.json());
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: payload,
+  });
+  const json = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      json.message || `Image upload failed (HTTP ${response.status})`,
+    );
+  }
+
+  const fileUrl = json.fileUrl || json.data?.url || json.url;
+  if (!fileUrl) throw new Error("The server did not return an image URL");
+  return { ...json, fileUrl };
+};
 
 /* Chọn ảnh từ máy -> upload -> trả URL về cho TinyMCE */
 const pickImage = (callback, value, meta) => {
@@ -142,11 +169,14 @@ const pickImage = (callback, value, meta) => {
       uploadMedia(formData)
         .then((json) => {
           if (json.fileUrl) {
-            callback(json.fileUrl, {
+            const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+            const width = Math.round(img.width * scale);
+            const height = Math.round(img.height * scale);
+            callback(getOptimizedImageUrl(json.fileUrl, 1200), {
               alt: file.name || "",
-              width: img.width,
-              height: img.height,
-              style: `width: ${img.width}px; height: auto;`,
+              width,
+              height,
+              style: `max-width: 100%; width: ${width}px; height: auto;`,
             });
           } else {
             alert("Không nhận được URL ảnh từ server");
@@ -173,7 +203,7 @@ const uploadImageHandler = (blobInfo, success, failure) => {
   uploadMedia(formData)
     .then((json) => {
       if (json.fileUrl) {
-        success(json.fileUrl);
+        success(getOptimizedImageUrl(json.fileUrl, 1200));
       } else {
         failure("Không nhận được fileUrl từ backend");
       }
