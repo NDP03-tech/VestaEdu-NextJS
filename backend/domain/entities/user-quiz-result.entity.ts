@@ -267,20 +267,24 @@ export class UserQuizResultEntity {
     let possible = 0;
     for (const q of questions) {
       const a = this.props.answers.find((x) => x.questionId === q.id);
-      if (!a) {
+
+      if (q.requiresManualGrading) {
+        // A manual-response question is one grading item, so its configured
+        // question.points remains its maximum possible score.
         possible += q.points;
+        if (a?.requiresManualGrading && a.isCorrect !== null) {
+          earned += a.score;
+        }
         continue;
       }
-      if (a.requiresManualGrading) {
-        possible += q.points;
-        if (a.isCorrect !== null) earned += a.score;
-        continue;
-      }
-      const res = q.grade(a.answer);
-      if (!res.requiresManualGrading) {
-        earned += res.score;
-        possible += res.maxScore;
-      }
+
+      // Re-grade every automatic question, including unanswered questions.
+      // Its maximum may be several gaps/options/highlights multiplied by
+      // question.points; using question.points alone would undercount the
+      // whole-quiz denominator after a manual grade is submitted.
+      const res = q.grade(a?.answer ?? null);
+      earned += res.score;
+      possible += res.maxScore;
     }
 
     const finalScore =

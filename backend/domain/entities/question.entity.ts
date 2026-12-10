@@ -374,7 +374,8 @@ export class QuestionEntity {
 
     return blueprint.grade(
       (rawAnswer ?? {}) as Record<string, unknown>,
-      this.props.points || 1,
+      this.props.points,
+      this.props.questionType === "checkboxes",
     );
   }
 

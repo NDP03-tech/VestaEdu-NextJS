@@ -141,7 +141,11 @@ export class AnswerBlueprint {
     }
   }
 
-  grade(rawAnswer: unknown, pointsPerItem: number): GradeResult {
+  grade(
+    rawAnswer: unknown,
+    pointsPerItem: number,
+    forceMultiSelect = false,
+  ): GradeResult {
     let earned = 0;
     let max = 0;
     const breakdown: GradeBreakdownItem[] = [];
@@ -252,19 +256,14 @@ export class AnswerBlueprint {
     // 5. Options (Multiple choice / checkboxes)
     if (this.options.length > 0) {
       const isMultiSelect =
+        forceMultiSelect ||
         Array.isArray(rawAnswer) ||
         Array.isArray(rawObj.selectedOptions) ||
         Array.isArray(rawObj.selected) ||
         Array.isArray(rawObj.options) ||
         this.options.filter((o) => o.isCorrect).length > 1;
 
-      if (
-        isMultiSelect &&
-        (Array.isArray(rawAnswer) ||
-          Array.isArray(rawObj.selectedOptions) ||
-          Array.isArray(rawObj.selected) ||
-          Array.isArray(rawObj.options))
-      ) {
+      if (isMultiSelect) {
         // Checkboxes
         const list = Array.isArray(rawAnswer)
           ? rawAnswer
@@ -272,27 +271,49 @@ export class AnswerBlueprint {
             ? rawObj.selectedOptions
             : Array.isArray(rawObj.selected)
               ? rawObj.selected
-              : (rawObj.options as unknown[]);
+              : Array.isArray(rawObj.options)
+                ? rawObj.options
+                : [];
 
-        const userSet = new Set(
-          list.map((v) => {
-            if (typeof v === "number") return v;
-            return this.options.findIndex((o) => norm(o.text) === norm(v));
+        // Normalize selections to option indexes and deduplicate them. Unknown
+        // selections are retained as one incorrect selection so malformed
+        // values cannot increase the score.
+        const userSet = new Set<number>(
+          list.map((value) => {
+            if (typeof value === "number") {
+              return Number.isInteger(value) &&
+                value >= 0 &&
+                value < this.options.length
+                ? value
+                : -1;
+            }
+            return this.options.findIndex(
+              (option) => norm(option.text) === norm(value),
+            );
           }),
         );
 
         const correctIndexes = this.options
-          .map((option, index) => option.isCorrect ? index : -1)
+          .map((option, index) => (option.isCorrect ? index : -1))
           .filter((index) => index >= 0);
-        const exactMatch =
-          correctIndexes.length > 0 &&
-          userSet.size === correctIndexes.length &&
-          correctIndexes.every((index) => userSet.has(index));
+        const correctSelected = correctIndexes.filter((index) =>
+          userSet.has(index),
+        ).length;
+        const incorrectSelected = [...userSet].filter(
+          (index) => !correctIndexes.includes(index),
+        ).length;
 
-        // Checkbox is all-or-nothing: the question's configured points are
-        // awarded only when the selected set exactly equals the correct set.
-        max += pointsPerItem;
-        if (exactMatch) earned += pointsPerItem;
+        // Partial credit: each correct selection earns pointsPerItem and
+        // each incorrect selection deducts the same amount. Clamp the score
+        // to [0, maxScore]. The maximum is based on correct options only.
+        max += correctIndexes.length * pointsPerItem;
+        earned += Math.max(
+          0,
+          Math.min(
+            max,
+            (correctSelected - incorrectSelected) * pointsPerItem,
+          ),
+        );
 
         this.options.forEach((opt, idx) => {
           const shouldSelect = opt.isCorrect;
